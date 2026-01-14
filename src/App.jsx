@@ -1,20 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import Dashboard from './components/Dashboard/Dashboard.jsx';
 import LoginScreen from './components/LoginScreen/LoginScreen.jsx';
+import MobileTrade from './components/MobileTrade/MobileTrade.jsx';
+import PKRTrade from './components/PKRTrade/PKRTrade.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Lightbox from './components/Lightbox/Lightbox.jsx';
 import DevModeIndicator from './components/DevModeIndicator.jsx';
 import ServiceNotifications from './components/ServiceNotifications/ServiceNotifications.jsx';
+import JadeFloatingChat from './components/JadeFloatingChat/JadeFloatingChat.jsx';
 import { useAuth } from './contexts/AuthContext.jsx';
 import { useWebSocket } from './contexts/WebSocketContext.jsx';
 import { useNetwork } from './contexts/NetworkContext.jsx';
 
 // Logout Button Component
 const LogoutButton = () => {
-  const { logout } = useAuth();
+  const { logout, userRole } = useAuth();
 
   const handleLogout = () => {
-    if (confirm('Are you sure you want to logout?')) {
+    if (confirm('Are you sure you want to logout? You will need to login again to access the dashboard.')) {
       logout();
     }
   };
@@ -23,18 +26,131 @@ const LogoutButton = () => {
     <button
       onClick={handleLogout}
       className="px-2 py-1 text-[10px] md:text-xs font-hacker border border-red-500 rounded hover:bg-red-500 hover:text-white transition-colors flex-shrink-0"
-      title="Logout"
+      title={`Logout (Current: ${userRole?.toUpperCase() || 'UNKNOWN'})`}
     >
-      🚪
+      🚪 LOGOUT
     </button>
   );
 };
 
+// Mobile Trade View Component
+const MobileTradeView = () => {
+  React.useEffect(() => {
+    // Prevent body scrolling when mobile trade is active
+    document.body.style.overflow = 'hidden';
+    document.body.style.height = '100vh';
+    document.documentElement.style.overflow = 'hidden';
+    document.documentElement.style.height = '100vh';
+
+    return () => {
+      // Restore body scrolling when leaving mobile trade
+      document.body.style.overflow = '';
+      document.body.style.height = '';
+      document.documentElement.style.overflow = '';
+      document.documentElement.style.height = '';
+    };
+  }, []);
+
+  return (
+    <ErrorBoundary>
+      <div className="mobile-trade-container" style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        width: '100vw',
+        height: '100vh',
+        background: '#000',
+        zIndex: 100000,
+        overflow: 'hidden',
+        paddingBottom: 'max(4rem, env(safe-area-inset-bottom) + 2rem)'
+      }}>
+        <MobileTrade />
+        <JadeFloatingChat />
+      </div>
+    </ErrorBoundary>
+  );
+};
+
+// PKR Trade View Component
+const PKRTradeView = () => {
+  React.useEffect(() => {
+    // Prevent body scrolling when PKR trade is active
+    document.body.style.overflow = 'hidden';
+    document.body.style.height = '100vh';
+    document.documentElement.style.overflow = 'hidden';
+    document.documentElement.style.height = '100vh';
+
+    return () => {
+      // Restore body scrolling when leaving PKR trade
+      document.body.style.overflow = '';
+      document.body.style.height = '';
+      document.documentElement.style.overflow = '';
+      document.documentElement.style.height = '';
+    };
+  }, []);
+
+  return (
+    <ErrorBoundary>
+      <div className="pkr-trade-container" style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        width: '100vw',
+        height: '100vh',
+        background: '#000',
+        zIndex: 100000,
+        overflow: 'hidden',
+        paddingBottom: 'max(4rem, env(safe-area-inset-bottom) + 2rem)'
+      }}>
+        <PKRTrade />
+        <JadeFloatingChat />
+      </div>
+    </ErrorBoundary>
+  );
+};
+
 const App = () => {
-  const { isAuthenticated, isLoading, userRole, isAdmin, canAccessMainnet } = useAuth();
+  const { isAuthenticated, isLoading, userRole, isAdmin, canAccessMainnet, logout } = useAuth();
   const { isConnected } = useWebSocket();
   const { activeNetwork, isSwitching, switchNetwork } = useNetwork();
   const [lightbox, setLightbox] = useState({ isOpen: false, type: null, data: null });
+  const [currentPath, setCurrentPath] = useState(window.location.pathname);
+
+  // DEBUG: Force mobile trade mode for testing
+  const FORCE_MOBILE_TRADE = window.location.href.includes('mobiletrade') || window.location.pathname.includes('mobiletrade');
+  // DEBUG: Force PKR trade mode for testing
+  const FORCE_PKR_TRADE = window.location.href.includes('pkrtrade') || window.location.pathname.includes('pkrtrade');
+
+  // Listen for pathname changes
+  useEffect(() => {
+    const handleLocationChange = () => {
+      const pathname = window.location.pathname;
+      const href = window.location.href;
+      console.log('🔍 PATH CHANGE DETECTED - pathname:', pathname, 'href:', href);
+      setCurrentPath(pathname);
+    };
+    
+    // Check pathname on mount and when it changes
+    handleLocationChange();
+    
+    // Listen for popstate (back/forward buttons)
+    window.addEventListener('popstate', handleLocationChange);
+    
+    // Custom event for programmatic navigation
+    const handleNavigation = () => handleLocationChange();
+    window.addEventListener('pushstate', handleNavigation);
+    window.addEventListener('replacestate', handleNavigation);
+    
+    return () => {
+      window.removeEventListener('popstate', handleLocationChange);
+      window.removeEventListener('pushstate', handleNavigation);
+      window.removeEventListener('replacestate', handleNavigation);
+    };
+  }, []);
 
   // Debug: Log user role on mount
   useEffect(() => {
@@ -75,12 +191,45 @@ const App = () => {
     );
   }
 
+  // Show PKR trade view if on /pkrtrade route - COMPLETELY CLEAN INTERFACE
+  if (FORCE_PKR_TRADE) {
+    console.log('🔥 PKR TRADE ROUTE ACTIVATED - ISOLATED VIEW - PATH:', currentPath, 'FULL URL:', window.location.href);
+    return <PKRTradeView />;
+  }
+
+  // Show mobile trade view if on /mobiletrade route - COMPLETELY CLEAN INTERFACE
+  if (FORCE_MOBILE_TRADE) {
+    console.log('🔥 MOBILE TRADE ROUTE ACTIVATED - ISOLATED VIEW - PATH:', currentPath, 'FULL URL:', window.location.href);
+    return <MobileTradeView />;
+  }
+
   // Show main dashboard if authenticated
+  console.log('🏠 MAIN DASHBOARD ROUTE - PATH:', currentPath);
   return (
     <ErrorBoundary>
-    <div className="h-screen flex flex-col bg-black">
+      <div className="h-screen flex flex-col bg-black">
       {/* Service Notifications - Display at top */}
       <ServiceNotifications />
+      {/* Readonly Mode Notice */}
+      {!isAdmin() && userRole === 'readonly' && (
+        <div className="bg-yellow-500/20 border-b-2 border-yellow-500 p-2 text-center">
+          <div className="text-yellow-400 text-xs md:text-sm font-hacker flex items-center justify-center gap-2 flex-wrap">
+            <span>⚠️</span>
+            <span>VIEW-ONLY MODE: You are logged in as READONLY. Numbers are masked (showing ****) and controls are disabled.</span>
+            <span>→</span>
+            <button
+              onClick={() => {
+                if (confirm('Logout and login as ADMIN with password "SOLANA" to see REAL data (unmasked) and enable controls?')) {
+                  logout();
+                }
+              }}
+              className="px-2 py-1 text-xs font-hacker border border-yellow-500 rounded hover:bg-yellow-500 hover:text-black transition-colors"
+            >
+              LOGIN AS ADMIN (SOLANA)
+            </button>
+          </div>
+        </div>
+      )}
       <header className="bg-black border-b-2 border-hacker-green p-2 md:p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-2 md:gap-0 h-auto md:h-16">
           <div className="flex flex-col md:flex-row items-start md:items-center gap-2 md:gap-0">
           <h1 className="text-hacker-green text-sm md:text-xl font-bold font-hacker">⚡ JD's World of Crypto</h1>
@@ -260,11 +409,13 @@ const App = () => {
           <LogoutButton />
         </div>
       </header>
-        <DevModeIndicator />
         <ErrorBoundary>
           <Dashboard />
         </ErrorBoundary>
-        
+
+        <DevModeIndicator />
+        <JadeFloatingChat />
+
         {/* Lightbox Modal */}
         <Lightbox
           isOpen={lightbox.isOpen}

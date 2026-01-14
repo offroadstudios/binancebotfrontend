@@ -50,40 +50,52 @@ class DataStream {
       
       // Detect if we're accessing via nginx (port 80 or no port) vs direct Vite dev server (port 5173)
       const isViaNginx = port === '80' || port === '' || (!isDev && port !== '5173');
-      
+      const isExternalIP = hostname === '20.205.111.80';
+
       let backendUrl;
       if (envUrl) {
         // Use environment variable if set (for remote server access)
         backendUrl = envUrl;
         console.log('🔌 Using VITE_BACKEND_URL:', envUrl);
+      } else if (isExternalIP && isViaNginx) {
+        // Special case: accessing external IP via nginx - ALWAYS use same origin
+        backendUrl = undefined; // Same origin - nginx will proxy to backend
+        console.log('🔌 Using same origin (external IP via nginx proxy)');
       } else if (isViaNginx) {
         // When accessing via nginx, use same origin since nginx proxies Socket.IO
         // This works for both /go path and root path
         backendUrl = undefined; // Same origin - nginx will proxy to backend
         console.log('🔌 Using same origin (nginx proxy) - will use current hostname');
       } else if (isDev) {
-        // Direct Vite dev server access
-        if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '') {
-          backendUrl = 'http://localhost:3000';
-          console.log('🔌 Using localhost:3000 (local development)');
-        } else {
-          backendUrl = `http://${hostname}:3000`;
-          console.log('🔌 Using hostname:', backendUrl);
-        }
+        // Use same origin in development - Vite proxy will handle routing to backend
+        // This works regardless of how the frontend is accessed (localhost or external IP)
+        backendUrl = undefined; // Same origin - let Vite proxy handle it
+        console.log('🔌 Using same origin (Vite proxy to backend)');
       } else {
         backendUrl = undefined; // Same origin in prod
         console.log('🔌 Using same origin (production)');
       }
-      this.socket = io(backendUrl, {
-        path: '/socket.io',
-        transports: ['websocket', 'polling'],
-        upgrade: true,
-        rememberUpgrade: true,
-        reconnectionDelayMax: 10000,
-        timeout: 20000,
-        forceNew: false, // Changed to false to allow connection reuse
+      // Configure Socket.IO for Vite proxy
+      const socketConfig = {
+        transports: ['polling'], // Use polling only - more reliable
+        upgrade: false, // Disable websocket upgrade
+        rememberUpgrade: false,
+        reconnectionDelayMax: 5000,
+        reconnectionAttempts: 3, // Fewer attempts
+        timeout: 5000, // Shorter timeout
+        forceNew: false,
         autoConnect: true,
-      });
+      };
+
+      // If backendUrl is undefined (same origin), Socket.IO will connect to current origin
+      // Vite proxy will handle routing to backend
+      if (backendUrl) {
+        socketConfig.path = '/socket.io';
+        this.socket = io(backendUrl, socketConfig);
+      } else {
+        socketConfig.path = '/socket.io';
+        this.socket = io(socketConfig);
+      }
       
       this.socket.on('connect', () => {
         console.log('🔌 Socket connected successfully');
@@ -280,18 +292,26 @@ class DataStream {
           accountBalance: data.accountBalance,
           amountInTrade: data.amountInTrade,
           profit24h: data.profit24h,
+          totalPnL: data.totalPnL,
           positions: data.positions?.length || 0,
           timestamp: new Date().toLocaleTimeString()
         });
 
         const prev = this.latest.get('account') || {};
+        
+        // CRITICAL: Always use incoming profit24h if provided (don't fall back to previous)
+        // This ensures real-time updates when trades close
+        const profit24h = (data.profit24h !== undefined && data.profit24h !== null) 
+          ? data.profit24h 
+          : (prev.profit24h ?? 0);
+        
         const merged = {
           accountBalance: data.accountBalance ?? prev.accountBalance ?? 0,
           tradeBalance: data.tradeBalance ?? prev.tradeBalance ?? 0,
           amountInTrade: data.amountInTrade ?? prev.amountInTrade ?? 0,
           // CRITICAL: Include notional (leveraged amount) for display
           amountInTradeNotional: data.amountInTradeNotional ?? prev.amountInTradeNotional ?? 0,
-          profit24h: data.profit24h ?? prev.profit24h ?? 0,
+          profit24h: profit24h, // CRITICAL: Always use latest value
           totalPnL: data.totalPnL ?? prev.totalPnL ?? 0,
           // CRITICAL: Include totalTrades from accountUpdate events for real-time updates
           totalTrades: data.totalTrades ?? prev.totalTrades ?? 0,
@@ -307,6 +327,7 @@ class DataStream {
         
         // Update latest for next comparison
         this.latest.set('account', merged);
+        this.meta.set('account', { ts: Date.now(), source: 'accountUpdate' });
       });
 
       // Listen to activeTrades events (includes PnL calculated server-side)

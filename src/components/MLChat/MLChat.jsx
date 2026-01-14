@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useVoiceChat } from '../../hooks/useVoiceChat';
 
-const MLChat = ({ isFullSize = false }) => {
+const MLChat = ({ isFullSize = false, enableVoice = true }) => {
   const [sessionId] = useState(() => {
     const stored = localStorage.getItem('mlChatSessionId');
     if (stored) return stored;
@@ -13,6 +14,7 @@ const MLChat = ({ isFullSize = false }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const messagesEndRef = useRef(null);
+  const voice = useVoiceChat();
 
   // Load chat history on mount
   useEffect(() => {
@@ -27,7 +29,7 @@ const MLChat = ({ isFullSize = false }) => {
             // No history, show welcome message
             setMessages([{
               role: 'assistant',
-              content: "👋 Hey there! I'm your ML trading assistant.\n\nI can help you with:\n• 📊 Market analysis and predictions\n• 🎯 Trading opportunities\n• 📚 Learning from documents and logs\n• 💾 Remembering important notes\n\nTry saying \"help\" to see all commands, or just chat naturally!",
+              content: "👋 Hey there! I'm **Jade**, your ML trading co-pilot.\n\nI can help you with:\n• 📊 Market analysis and predictions\n• 🎯 Trading opportunities\n• 📚 Learning from documents and logs\n• 💾 Remembering important notes\n• 🧑‍💻 Generating and applying code changes\n\nTry saying \"help\" to see everything I can do, or just chat naturally!",
               timestamp: Date.now()
             }]);
           }
@@ -36,7 +38,7 @@ const MLChat = ({ isFullSize = false }) => {
         console.error('Error loading chat history:', error);
         setMessages([{
           role: 'assistant',
-          content: "👋 Hello! I'm your ML trading assistant. How can I help you today?",
+          content: "👋 Hello! I'm **Jade**, your ML trading co-pilot. What should we tackle first?",
           timestamp: Date.now()
         }]);
       }
@@ -63,12 +65,16 @@ const MLChat = ({ isFullSize = false }) => {
         body: JSON.stringify({ message, sessionId })
       });
       const data = await response.json();
-      setMessages(prev => [...prev, {
+      const assistantMsg = {
         role: 'assistant',
         content: response.ok ? data.response : `❌ Error: ${data.error || 'Unknown error'}`,
         data: data.data,
         timestamp: Date.now()
-      }]);
+      };
+      setMessages(prev => [...prev, assistantMsg]);
+      if (enableVoice && voice.autoSpeak && response.ok) {
+        voice.speak(assistantMsg.content);
+      }
     } catch (error) {
       setMessages(prev => [...prev, {
         role: 'assistant',
@@ -78,6 +84,19 @@ const MLChat = ({ isFullSize = false }) => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const toggleListening = () => {
+    if (!enableVoice) return;
+    if (!voice.sttSupported) return;
+    if (voice.listening) {
+      voice.stopListening();
+      // If we have a transcript, send it
+      const t = String(voice.lastTranscript || '').trim();
+      if (t) sendMessage(t);
+      return;
+    }
+    voice.startListening();
   };
 
   const openInDetailsPanel = () => {
@@ -90,9 +109,44 @@ const MLChat = ({ isFullSize = false }) => {
   if (isFullSize) {
   return (
     <div className="h-full flex flex-col bg-black border-2 border-hacker-green rounded-lg overflow-hidden">
-      <div className="bg-gradient-to-r from-purple-600 to-purple-800 text-white p-3 text-center flex-shrink-0">
-        <h2 className="text-lg font-bold">🤖 ML TensorFlow Chat</h2>
-          <p className="text-xs opacity-80">Ask questions about your ML trading system</p>
+      <div className="bg-black border-b border-hacker-green text-hacker-green p-3 text-center flex-shrink-0">
+        <h2 className="text-lg font-bold">💬 Ask Jade</h2>
+          <p className="text-xs opacity-80">Your ML trading translator & code helper</p>
+          {enableVoice && (
+            <div className="mt-2 flex items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={toggleListening}
+                disabled={!voice.sttSupported}
+                className={`px-3 py-1 rounded border font-hacker text-xs transition ${
+                  voice.listening
+                    ? 'bg-red-500 text-white border-red-400'
+                    : 'border-hacker-green text-hacker-green hover:bg-hacker-green hover:text-black'
+                } ${!voice.sttSupported ? 'opacity-50 cursor-not-allowed' : ''}`}
+                title={voice.sttSupported ? (voice.listening ? 'Stop voice input' : 'Start voice input') : 'Voice input not supported in this browser'}
+              >
+                {voice.listening ? '🎙️ LISTENING… (tap to stop)' : '🎙️ VOICE'}
+              </button>
+              <button
+                type="button"
+                onClick={() => voice.setAutoSpeak(v => !v)}
+                disabled={!voice.ttsSupported}
+                className={`px-3 py-1 rounded border font-hacker text-xs transition ${
+                  voice.autoSpeak
+                    ? 'bg-hacker-green text-black border-hacker-green'
+                    : 'border-hacker-green/60 text-hacker-green/80 hover:border-hacker-green hover:text-hacker-green'
+                } ${!voice.ttsSupported ? 'opacity-50 cursor-not-allowed' : ''}`}
+                title={voice.ttsSupported ? 'Toggle read-aloud replies' : 'Read-aloud not supported in this browser'}
+              >
+                {voice.autoSpeak ? '🔊 READ ALOUD: ON' : '🔊 READ ALOUD: OFF'}
+              </button>
+            </div>
+          )}
+          {enableVoice && voice.listening && voice.lastTranscript && (
+            <div className="mt-2 px-3 text-left text-2xs text-hacker-green/70">
+              <span className="opacity-60">Heard:</span> {voice.lastTranscript}
+            </div>
+          )}
       </div>
       <div className="flex-1 overflow-y-auto p-3 bg-gray-900 space-y-3">
         {messages.map((msg, idx) => (
@@ -124,16 +178,31 @@ const MLChat = ({ isFullSize = false }) => {
         )}
         <div ref={messagesEndRef} />
       </div>
-      <div className="p-3 bg-gray-900 border-t border-hacker-green flex-shrink-0">
+      <div className="p-3 bg-gray-900 border-t border-hacker-green flex-shrink-0 relative z-10">
         <form onSubmit={(e) => { e.preventDefault(); sendMessage(inputValue); }} className="flex gap-2">
           <input
             type="text"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
-            placeholder="Ask me about your ML system..."
-            className="flex-1 px-3 py-2 bg-black border-2 border-hacker-green rounded text-hacker-green placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-hacker-green"
+            placeholder="Ask Jade about trading, models, or code..."
+            className="flex-1 px-3 py-2 bg-black border-2 border-hacker-green rounded text-hacker-green placeholder-hacker-green/60 focus:outline-none focus:ring-2 focus:ring-hacker-green"
             disabled={isLoading}
           />
+          {enableVoice && (
+            <button
+              type="button"
+              onClick={toggleListening}
+              disabled={isLoading || !voice.sttSupported}
+              className={`px-3 py-2 rounded font-bold border ${
+                voice.listening
+                  ? 'bg-red-500 text-white border-red-400'
+                  : 'bg-black text-hacker-green border-hacker-green hover:bg-hacker-green hover:text-black'
+              } disabled:opacity-50 disabled:cursor-not-allowed`}
+              title={voice.sttSupported ? 'Voice input' : 'Voice input not supported'}
+            >
+              🎙️
+            </button>
+          )}
           <button
             type="submit"
             disabled={isLoading || !inputValue.trim()}
@@ -154,7 +223,7 @@ const MLChat = ({ isFullSize = false }) => {
       onClick={openInDetailsPanel}
     >
       <div className="bg-black border-b border-hacker-green p-1 text-center flex-shrink-0">
-        <h2 className="text-xs font-bold text-hacker-green">🤖 ML Chat <span className="text-2xs opacity-50">(click to expand)</span></h2>
+        <h2 className="text-xs font-bold text-hacker-green">💬 Ask Jade <span className="text-2xs opacity-50">(click to expand)</span></h2>
       </div>
       <div className="flex-1 overflow-y-auto p-1 bg-black space-y-1">
         {messages.slice(-3).map((msg, idx) => (
@@ -175,14 +244,14 @@ const MLChat = ({ isFullSize = false }) => {
         )}
         <div ref={messagesEndRef} />
       </div>
-      <div className="p-1 bg-black border-t border-hacker-green flex-shrink-0" onClick={(e) => e.stopPropagation()}>
+      <div className="p-1 bg-black border-t border-hacker-green flex-shrink-0 relative z-10" onClick={(e) => e.stopPropagation()}>
         <form onSubmit={(e) => { e.preventDefault(); sendMessage(inputValue); }} className="flex gap-1">
           <input
             type="text"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
-            placeholder="Ask ML..."
-            className="flex-1 px-1 py-0.5 bg-black border border-hacker-green rounded text-hacker-green text-2xs placeholder-gray-600 focus:outline-none focus:border-green-400"
+            placeholder="Ask Jade..."
+            className="flex-1 px-1 py-0.5 bg-black border border-hacker-green rounded text-hacker-green text-2xs placeholder-hacker-green/70 focus:outline-none focus:border-green-400"
             disabled={isLoading}
           />
         </form>

@@ -48,9 +48,6 @@ const WebSocketStatus = () => {
       getStatus: () => {
         // CRITICAL: Use real-time status from WebSocket event if available, otherwise fallback to API
         if (userDataWSStatus) {
-          // #region agent log
-          fetch('http://localhost:7474/ingest/bec908fb-6ae0-4b85-9674-c2eeec48df17',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'WebSocketStatus.jsx:51',message:'UserDataWS status from event',data:{connected:userDataWSStatus.connected,status:userDataWSStatus.connected?'running':'stopped'},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-          // #endregion
           return userDataWSStatus.connected ? 'running' : 'stopped';
         }
         const ws = wsStatus?.websockets?.binanceUserData || {};
@@ -76,16 +73,10 @@ const WebSocketStatus = () => {
         // If connected but not receiving data for more than 60 seconds, show as stopped
         if (isConnected && !isReceivingData && lastUpdateAge && lastUpdateAge > 60) {
           wsDebug.finalStatus = 'stopped';
-          // #region agent log
-          fetch('http://localhost:7474/ingest/bec908fb-6ae0-4b85-9674-c2eeec48df17',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'WebSocketStatus.jsx:61',message:'UserDataWS status check',data:wsDebug,timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-          // #endregion
           return 'stopped';
         }
         
         wsDebug.finalStatus = isConnected ? 'running' : 'stopped';
-        // #region agent log
-        fetch('http://localhost:7474/ingest/bec908fb-6ae0-4b85-9674-c2eeec48df17',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'WebSocketStatus.jsx:65',message:'UserDataWS status check',data:wsDebug,timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-        // #endregion
         return isConnected ? 'running' : 'stopped';
       },
       getDetails: () => {

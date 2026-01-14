@@ -114,33 +114,11 @@ const PipelineStatusIndicators = () => {
     timestampAge: analysisStatus.lastUpdate ? Date.now() - analysisStatus.lastUpdate : null,
     cycleAtAge: analysisStatus.lastCycleAt ? Date.now() - analysisStatus.lastCycleAt : null
   } : null;
-  fetch('http://localhost:7474/ingest/bec908fb-6ae0-4b85-9674-c2eeec48df17',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'PipelineStatusIndicators.jsx:108',message:'Analysis status check',data:analysisStatusDebug,timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+  console.log('[DEBUG] Analysis status:', analysisStatusDebug);
   // #endregion
   const analysisEngineRunning = analysisStatus && analysisStatus.state === 'running' && 
     (analysisStatus.lastUpdate || analysisStatus.lastCycleAt) && 
     (Date.now() - (analysisStatus.lastUpdate || analysisStatus.lastCycleAt)) < 120000; // 2 minutes max - CRITICAL for crypto trading
-  
-  // CRITICAL: Check if parallel TA/GARCH processor is running
-  // Validate timestamp freshness - reject data older than 2 minutes
-  // #region agent log
-  const parallelTAGARCHRunningDebug = {
-    analysisStatusExists: !!analysisStatus,
-    state: analysisStatus?.state,
-    stage: analysisStatus?.stage,
-    stageMatches: analysisStatus?.stage === 'parallel_ta_garch' || analysisStatus?.stage === 'analyzing' || analysisStatus?.stage === 'processing' || analysisStatus?.stage === 'starting',
-    hasTimestamp: !!(analysisStatus?.lastUpdate || analysisStatus?.lastCycleAt),
-    timestampAge: analysisStatus?.lastUpdate ? Date.now() - analysisStatus.lastUpdate : (analysisStatus?.lastCycleAt ? Date.now() - analysisStatus.lastCycleAt : null),
-    isFresh: analysisStatus && (analysisStatus.lastUpdate || analysisStatus.lastCycleAt) ? (Date.now() - (analysisStatus.lastUpdate || analysisStatus.lastCycleAt)) < 120000 : false,
-    parallelTAGARCHRunning: null // Will be set below
-  };
-  // #endregion
-  const parallelTAGARCHRunning = analysisStatus &&
-    analysisStatus.state === 'running' &&
-    analysisStatus.stage === 'parallel_ta_garch'; // Just check if in active analysis stage
-  // #region agent log
-  parallelTAGARCHRunningDebug.parallelTAGARCHRunning = parallelTAGARCHRunning;
-  fetch('http://localhost:7474/ingest/bec908fb-6ae0-4b85-9674-c2eeec48df17',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'PipelineStatusIndicators.jsx:121',message:'Parallel TA/GARCH running check',data:parallelTAGARCHRunningDebug,timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
-  // #endregion
 
   // CRITICAL: Validate timestamp freshness - reject data older than 2 minutes
   // Crypto markets change by the second - stale data = big losses
@@ -179,7 +157,7 @@ const PipelineStatusIndicators = () => {
     queryFn: async () => {
       try {
         const [historicalRes, indicatorsRes, garchRes] = await Promise.all([
-          fetch('/api/redis/inspect?pattern=coin:history:*&limit=10').catch(() => ({ ok: false })),
+          fetch('/api/redis/inspect?pattern=coin:historical:*&limit=10').catch(() => ({ ok: false })),
           fetch('/api/redis/inspect?pattern=coin:indicators:*&limit=10').catch(() => ({ ok: false })),
           fetch('/api/redis/inspect?pattern=coin:garch:*&limit=10').catch(() => ({ ok: false }))
         ]);
@@ -220,9 +198,59 @@ const PipelineStatusIndicators = () => {
     refetchOnWindowFocus: true,
   });
 
+  // CRITICAL: Check if parallel TA/GARCH processor is running
+  // Validate timestamp freshness - reject data older than 2 minutes
+  // FALLBACK: If Redis indicators show fresh data, trust that the service is running
+  // This handles cases where status field is missing but data is actively being written
+  // #region agent log
+  const parallelTAGARCHRunningDebug = {
+    analysisStatusExists: !!analysisStatus,
+    state: analysisStatus?.state,
+    stage: analysisStatus?.stage,
+    stageMatches: analysisStatus?.stage === 'parallel_ta_garch' || analysisStatus?.stage === 'analyzing' || analysisStatus?.stage === 'processing' || analysisStatus?.stage === 'starting',
+    hasTimestamp: !!(analysisStatus?.lastUpdate || analysisStatus?.lastCycleAt),
+    timestampAge: analysisStatus?.lastUpdate ? Date.now() - analysisStatus.lastUpdate : (analysisStatus?.lastCycleAt ? Date.now() - analysisStatus.lastCycleAt : null),
+    isFresh: analysisStatus && (analysisStatus.lastUpdate || analysisStatus.lastCycleAt) ? (Date.now() - (analysisStatus.lastUpdate || analysisStatus.lastCycleAt)) < 120000 : false,
+    parallelTAGARCHRunning: null // Will be set below
+  };
+  // #endregion
+  
+  // CRITICAL: Only show green when GARCH analysis is ACTUALLY running, not just when in the stage
+  const parallelTAGARCHRunningFromStatus = analysisStatus &&
+    analysisStatus.parallel_ta_garch &&
+    analysisStatus.parallel_ta_garch.running === true; // Check if the actual GARCH component is running
+  
+  // FALLBACK: If Redis data is fresh, service must be running (data doesn't write itself)
+  // This is the key fix: if Redis indicators are green, ML service indicators should also be green
+  const parallelTAGARCHRunningFromData = redisDataFreshness && (
+    (redisDataFreshness.historical && redisDataFreshness.indicators && redisDataFreshness.garch) ||
+    (redisDataFreshness.garch) // At minimum, GARCH data must be fresh
+  );
+  
+  // Use status check first, but fall back to data freshness if status field is missing
+  // This ensures indicators turn green as soon as data starts being analyzed
+  const parallelTAGARCHRunning = parallelTAGARCHRunningFromStatus || parallelTAGARCHRunningFromData;
+  
+  // #region agent log
+  parallelTAGARCHRunningDebug.parallelTAGARCHRunning = parallelTAGARCHRunning;
+  const parallelTAGARCHStatusLog = {
+    ...parallelTAGARCHRunningDebug,
+    analysisStatusFull: analysisStatus,
+    parallelTAGARCHObject: analysisStatus?.parallel_ta_garch,
+    runningValue: analysisStatus?.parallel_ta_garch?.running,
+    runningType: typeof analysisStatus?.parallel_ta_garch?.running,
+    runningIsTrue: analysisStatus?.parallel_ta_garch?.running === true,
+    fromStatus: parallelTAGARCHRunningFromStatus,
+    fromData: parallelTAGARCHRunningFromData,
+    redisDataFreshness: redisDataFreshness,
+    finalResult: parallelTAGARCHRunning
+  };
+  console.log('[DEBUG] Parallel TA/GARCH status log:', parallelTAGARCHStatusLog);
+  // #endregion
+
   // ML box indicators are now simple: GREEN when analysis running, RED when stopped
 
-  // Define pipeline services
+  // Define pipeline services - REMOVED ANALYS and PATRN as requested (not useful)
   const services = [
     {
       key: 'historicalDataService',
@@ -247,70 +275,22 @@ const PipelineStatusIndicators = () => {
       label: 'Volatility',
       short: 'GARCH',
       getStatus: () => {
+        // #region agent log
+        const garchStatusDebug = {
+          parallelTAGARCHRunning,
+          analysisStatusExists: !!analysisStatus,
+          parallelTAGARCHObject: analysisStatus?.parallel_ta_garch,
+          runningValue: analysisStatus?.parallel_ta_garch?.running,
+          finalStatus: null
+        };
+        // #endregion
         // GREEN when actively analyzing GARCH volatility, RED when not analyzing
-        return parallelTAGARCHRunning ? 'running' : 'stopped';
-      },
-    },
-    {
-      key: 'continuousAnalysis',
-      label: 'Continuous Analysis',
-      short: 'ANALYS',
-      getStatus: () => {
-        // Since we know from logs that continuous analysis is running,
-        // prioritize the analysis engine status over heartbeats
-        if (analysisEngineRunning) {
-          return 'running';
-        }
-
-        // Check if continuous analysis heartbeat exists in Redis
-        if (serviceHeartbeats?.continuous) {
-          try {
-            const analysisStatus = typeof serviceHeartbeats.continuous === 'string'
-              ? JSON.parse(serviceHeartbeats.continuous)
-              : serviceHeartbeats.continuous;
-            const lastUpdate = analysisStatus.lastUpdate || analysisStatus.last_update || 0;
-            const age = Date.now() - lastUpdate;
-            // Service is running if heartbeat is fresh (within 60 seconds)
-            return age < 60000 ? 'running' : 'stopped';
-          } catch (e) {
-            // If heartbeat parsing fails, still return running if analysis engine is active
-            return analysisEngineRunning ? 'running' : 'stopped';
-          }
-        }
-
-        // Final fallback: analysis engine status
-        return analysisEngineRunning ? 'running' : 'stopped';
-      },
-    },
-    {
-      key: 'patternRecognition',
-      label: 'Pattern Recognition',
-      short: 'PATRN',
-      getStatus: () => {
-        // Since we know from logs that pattern recognition is running,
-        // prioritize the analysis engine status over heartbeats
-        if (analysisEngineRunning) {
-          return 'running';
-        }
-
-        // Check if pattern recognition heartbeat exists in Redis
-        if (serviceHeartbeats?.patterns) {
-          try {
-            const patternStatus = typeof serviceHeartbeats.patterns === 'string'
-              ? JSON.parse(serviceHeartbeats.patterns)
-              : serviceHeartbeats.patterns;
-            const lastUpdate = patternStatus.lastUpdate || patternStatus.last_update || 0;
-            const age = Date.now() - lastUpdate;
-            // Service is running if heartbeat is fresh (within 60 seconds)
-            return age < 60000 ? 'running' : 'stopped';
-          } catch (e) {
-            // If heartbeat parsing fails, still return running if analysis engine is active
-            return analysisEngineRunning ? 'running' : 'stopped';
-          }
-        }
-
-        // Final fallback: analysis engine status
-        return analysisEngineRunning ? 'running' : 'stopped';
+        const status = parallelTAGARCHRunning ? 'running' : 'stopped';
+        // #region agent log
+        garchStatusDebug.finalStatus = status;
+        console.log('[DEBUG] GARCH status:', garchStatusDebug);
+        // #endregion
+        return status;
       },
     },
     {
@@ -318,9 +298,22 @@ const PipelineStatusIndicators = () => {
       label: 'Validator',
       short: 'VAL',
       getStatus: () => {
+        // #region agent log
+        const valStatusDebug = {
+          validatedOpportunityExists: !!validatedOpportunity,
+          validatedOpportunityValue: validatedOpportunity,
+          validationMethod: validatedOpportunity?.validationMethod,
+          analysisStatusState: analysisStatus?.state,
+          finalStatus: null
+        };
+        // #endregion
         // CRITICAL: Yellow when not populated, Green when populated
         // Check if validated opportunities exist for either method A or B
         if (validatedOpportunity) {
+          valStatusDebug.finalStatus = 'running';
+          // #region agent log
+          console.log('[DEBUG] VAL status - has validatedOpportunity:', valStatusDebug);
+          // #endregion
           return 'running'; // green when populated
         }
         // Also check Redis directly for validated opportunities
@@ -329,6 +322,10 @@ const PipelineStatusIndicators = () => {
           const hasValidatedA = validatedOpportunity?.validationMethod === 'A' || validatedOpportunity?.validationMethod === 'method_a';
           const hasValidatedB = validatedOpportunity?.validationMethod === 'B' || validatedOpportunity?.validationMethod === 'method_b';
           if (hasValidatedA || hasValidatedB) {
+            valStatusDebug.finalStatus = 'running';
+            // #region agent log
+            console.log('[DEBUG] VAL status - has validated A or B:', valStatusDebug);
+            // #endregion
             return 'running'; // green when populated
           }
         } catch (e) {
@@ -337,9 +334,17 @@ const PipelineStatusIndicators = () => {
         // Check if validated coin selector is running (from analysis status)
         if (analysisStatus && analysisStatus.state === 'running') {
           // If analysis is running but no validated opportunities yet, show yellow (waiting for population)
+          valStatusDebug.finalStatus = 'warning';
+          // #region agent log
+          console.log('[DEBUG] VAL status - analysis running but no opportunities:', valStatusDebug);
+          // #endregion
           return 'warning'; // yellow when not populated but service is running
         }
         // No validated opportunities and service not running = yellow (waiting for population)
+        valStatusDebug.finalStatus = 'warning';
+        // #region agent log
+        console.log('[DEBUG] VAL status - no opportunities and service not running:', valStatusDebug);
+        // #endregion
         return 'warning'; // yellow when not populated
       },
     },
@@ -418,7 +423,7 @@ const PipelineStatusIndicators = () => {
 
   return (
     <div className="w-full h-full p-2 overflow-hidden">
-      <div className="grid grid-cols-3 gap-2 h-full">
+      <div className="grid grid-cols-2 gap-2 h-full">
         {services.map((service) => {
           const status = service.getStatus();
           const color = getStatusColor(status);

@@ -35,6 +35,70 @@ html {
   height: 100%;
 }
 
+/* Mobile Trade Page - ULTRA AGGRESSIVE Full Screen Override */
+.mobile-trade-container {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: 100vw !important;
+  max-height: 100vh !important;
+  min-width: 100vw !important;
+  min-height: 100vh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  padding-top: env(safe-area-inset-top, 0px) !important;
+  padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+  padding-left: env(safe-area-inset-left, 0px) !important;
+  padding-right: env(safe-area-inset-right, 0px) !important;
+  border: none !important;
+  outline: none !important;
+  overflow: hidden !important;
+  background: #000000 !important;
+  z-index: 100000 !important;
+  box-sizing: border-box !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Hide ANY potential global headers/footers when mobile trade is active */
+.mobile-trade-container ~ *,
+.mobile-trade-container ~ * * {
+  display: none !important;
+}
+
+/* Hide any browser UI that might appear */
+.mobile-trade-container * {
+  box-sizing: border-box !important;
+}
+
+/* Force full screen on mobile */
+@media screen and (max-width: 768px) {
+  .mobile-trade-container {
+    -webkit-touch-callout: none !important;
+    -webkit-user-select: none !important;
+    -khtml-user-select: none !important;
+    -moz-user-select: none !important;
+    -ms-user-select: none !important;
+    user-select: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+
+  /* Hide scrollbars completely */
+  .mobile-trade-container::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .mobile-trade-container {
+    -ms-overflow-style: none !important;
+    scrollbar-width: none !important;
+  }
+}
+
 /* Ensure each legacy component renders as a compact single-line strip */
 .legacy-strip > div,
 .legacy-strip .account-overview,
@@ -1007,6 +1071,21 @@ body::after {
     animation: shimmer 2s infinite;
   }
 
+  /* Progress bar shimmer animation */
+  @keyframes shimmer-slide {
+    0% {
+      transform: translateX(-100%);
+      opacity: 0;
+    }
+    50% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+  }
+
   /* Enhanced glow effects */
   .glow-on-hover {
     transition: box-shadow 0.3s ease;
@@ -1057,4 +1136,110 @@ body::after {
       will-change: opacity;
     }
   }
+
+  /* Windows browser fix for flexbox rendering issues */
+  /* Prevents post/pre trade boxes from hiding/flickering on Windows */
+  .border.border-hacker-green.rounded.bg-black.flex.flex-col {
+    min-height: 0 !important;
+    min-width: 0 !important;
+    visibility: visible !important;
+    display: flex !important;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    will-change: auto;
+  }
+
+  /* Ensure grid containers don't collapse on Windows */
+  .grid.grid-cols-2,
+  .grid.grid-cols-4,
+  .grid.md\:grid-cols-4 {
+    min-height: 0 !important;
+    min-width: 0 !important;
+    visibility: visible !important;
+    display: grid !important;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  /* Fix for flex-1 containers on Windows */
+  .flex-1 {
+    min-height: 0 !important;
+    min-width: 0 !important;
+    visibility: visible !important;
+  }
+
+  /* Prevent overflow-hidden from causing visibility issues on Windows */
+  .overflow-hidden {
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+/* Matrix-style background for trading terminal */
+.matrix-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(circle at 20% 50%, rgba(0, 255, 136, 0.03) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(0, 255, 136, 0.03) 0%, transparent 50%),
+    radial-gradient(circle at 40% 80%, rgba(0, 255, 136, 0.03) 0%, transparent 50%);
+  animation: matrix-shift 20s linear infinite;
+}
+
+@keyframes matrix-shift {
+  0% { transform: translate(0, 0); }
+  33% { transform: translate(-10px, 5px); }
+  66% { transform: translate(10px, -5px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* Enhanced hacker glow effects */
+.box-glow {
+  box-shadow:
+    0 0 20px rgba(0, 255, 136, 0.3),
+    inset 0 0 20px rgba(0, 255, 136, 0.1);
+  border: 2px solid #00ff88;
+  background: linear-gradient(135deg, rgba(0, 255, 136, 0.05), rgba(0, 0, 0, 0.9));
+}
+
+.shadow-hacker-green\/50 {
+  box-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+}
+
+.shadow-green-400\/50 {
+  box-shadow: 0 0 20px rgba(34, 197, 94, 0.5);
+}
+
+.shadow-red-400\/50 {
+  box-shadow: 0 0 20px rgba(248, 113, 113, 0.5);
+}
+
+.shadow-yellow-400\/50 {
+  box-shadow: 0 0 20px rgba(250, 204, 21, 0.5);
+}
+
+/* Stock ticker number styling */
+.edgy-numbers {
+  font-family: 'Share Tech Mono', 'Courier New', monospace;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  position: relative;
+  z-index: 1;
+}
+
+/* Cursor blink animation for terminal feel */
+.cursor-blink {
+  animation: blink 1.2s infinite;
+}
+
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
 }

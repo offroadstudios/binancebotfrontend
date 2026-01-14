@@ -5,7 +5,7 @@ import MLStatusStrip from '../MLStatus/MLStatusStrip.jsx';
 import MarketAnalysisStrip from '../MarketAnalysis/MarketAnalysisStrip.jsx';
 import TradingImprovements from '../TradingImprovements/TradingImprovements.jsx';
 import RealTimeStatistics from '../RealTimeStatistics/RealTimeStatistics.jsx';
-import MLSuggestionInput from '../MLSuggestionInput.jsx';
+import TradesStatusBar from '../Trades/TradesStatusBar.jsx';
 import DetailsPanel from '../DetailsPanel/DetailsPanel.jsx';
 import MobileTabNavigation from '../MobileTabNavigation.jsx';
 import MobileDashboard from '../MobileDashboard/MobileDashboard.jsx';
@@ -20,7 +20,7 @@ const Dashboard = () => {
   // Detect if mobile - default to account view on mobile, logs on desktop
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
   const [mobileActiveTab, setMobileActiveTab] = useState('account');
-  
+
   // Initialize details based on device type
   const getInitialDetailsType = () => {
     if (window.innerWidth < 768) {
@@ -28,7 +28,7 @@ const Dashboard = () => {
     }
     return 'dashboard'; // Show dashboard/empty on desktop (logs only when LOG button clicked)
   };
-  
+
   const [details, setDetails] = useState({ type: getInitialDetailsType(), data: {} });
   const [lastRequestType, setLastRequestType] = useState(getInitialDetailsType());
 
@@ -36,8 +36,8 @@ const Dashboard = () => {
   const updateDetails = useCallback((newDetails) => {
     setDetails(prev => {
       // Only update if type or data actually changed
-      if (prev.type !== newDetails.type || 
-          JSON.stringify(prev.data) !== JSON.stringify(newDetails.data)) {
+      if (prev.type !== newDetails.type ||
+        JSON.stringify(prev.data) !== JSON.stringify(newDetails.data)) {
         return newDetails;
       }
       return prev; // Return previous to prevent re-render
@@ -70,7 +70,7 @@ const Dashboard = () => {
       const p = e?.detail || {};
       if (!p?.type) return;
       setLastRequestType(p.type);
-      
+
       // Optimistic details for request types using local snapshot; still ask backend when applicable
       if (p.type === 'active-trades-request') {
         updateDetails({ type: 'active-trades-details', data: p.snapshot || {} });
@@ -102,12 +102,12 @@ const Dashboard = () => {
       }
 
       // Handle tab changes on mobile
-      if (isMobile && ['account', 'trades', 'ml', 'stats', 'analysis', 'tools'].includes(p.type)) {
+      if (isMobile && ['account', 'trades', 'ml', 'stats', 'analysis', 'tools', 'market', 'opportunities'].includes(p.type)) {
         updateDetails({ type: p.type, data: {} });
         setMobileActiveTab(p.type);
         return;
       }
-      
+
       // Handle TA/GARCH analysis requests
       if (p.type === 'ta-analysis' || p.type === 'garch-analysis') {
         const analysisType = p.data?.type || (p.type === 'ta-analysis' ? 'ta' : 'garch');
@@ -135,7 +135,7 @@ const Dashboard = () => {
         if (isMobile) setMobileActiveTab(p.type);
         return;
       }
-      
+
       updateDetails({ type: p.type, data: p.data || p.snapshot || {} });
       if (isMobile) {
         // Map detail type to appropriate tab
@@ -151,18 +151,18 @@ const Dashboard = () => {
         }
         setMobileActiveTab(tabId);
       }
-      
+
       // Ask backend for formatted details
       if (socketService?.emit) {
         switch (p.type) {
           case 'account-balance-request':
-            socketService.emit('getAccountBalanceDetails');
+            socketService.emit('getAccountBalanceDetails', { network: activeNetwork });
             break;
           case 'active-trades-request':
-            socketService.emit('getActiveTradesDetails');
+            socketService.emit('getActiveTradesDetails', { network: activeNetwork });
             break;
           case 'trade-balance-request':
-            socketService.emit('getActiveTradesDetails');
+            socketService.emit('getActiveTradesDetails', { network: activeNetwork });
             break;
           case 'total-trades-request': {
             const snapshot = p.snapshot || p.data || {};
@@ -171,7 +171,7 @@ const Dashboard = () => {
               tradesCount: Array.isArray(snapshot.trades) ? snapshot.trades.length : 0,
               snapshot
             });
-            
+
             // CRITICAL: Show session trades if isSessionTrades flag is set, even if empty
             // This ensures we show the correct "Session Trades" view instead of historical trades
             if (snapshot.isSessionTrades) {
@@ -184,8 +184,8 @@ const Dashboard = () => {
                 isSessionTrades: true
               };
               console.log('🔍 Setting details with session trades:', detailsData);
-              updateDetails({ 
-                type: 'total-trades-details', 
+              updateDetails({
+                type: 'total-trades-details',
                 data: detailsData
               });
               break;
@@ -197,7 +197,7 @@ const Dashboard = () => {
               fetch('/api/trades?period=month&limit=1000&network=testnet')
             ]).then(async ([mainnetResponse, testnetResponse]) => {
               let allTrades = [];
-              
+
               if (mainnetResponse.ok) {
                 const mainnetData = await mainnetResponse.json();
                 const mainnetTrades = Array.isArray(mainnetData.trades) ? mainnetData.trades : [];
@@ -206,7 +206,7 @@ const Dashboard = () => {
                   .map(trade => ({ ...trade, network: 'MAINNET', networkLabel: 'Mainnet' }));
                 allTrades = allTrades.concat(closedMainnetTrades);
               }
-              
+
               if (testnetResponse.ok) {
                 const testnetData = await testnetResponse.json();
                 const testnetTrades = Array.isArray(testnetData.trades) ? testnetData.trades : [];
@@ -215,7 +215,7 @@ const Dashboard = () => {
                   .map(trade => ({ ...trade, network: 'TESTNET', networkLabel: 'Testnet' }));
                 allTrades = allTrades.concat(closedTestnetTrades);
               }
-              
+
               // Sort by timestamp descending - show ALL trades, not just 10
               const sortedTrades = allTrades
                 .sort((a, b) => {
@@ -223,29 +223,29 @@ const Dashboard = () => {
                   const timeB = new Date(b.timestamp || b.time || 0).getTime();
                   return timeB - timeA;
                 });
-              
-              updateDetails({ 
-                type: 'total-trades-details', 
-                data: { 
-                  trades: sortedTrades, 
+
+              updateDetails({
+                type: 'total-trades-details',
+                data: {
+                  trades: sortedTrades,
                   count: sortedTrades.length,
                   period: `All Trades (Past Month) - ${sortedTrades.length} trades`,
                   showNetworks: true,
                   isSessionTrades: false
-                } 
+                }
               });
             }).catch(error => {
               console.error('Failed to fetch trades from both networks:', error);
               // Fallback: use socket service for single network
-              socketService.emit('getTradeHistoryDetails', { 
-                period: 'hour', 
-                network: activeNetwork || 'mainnet' 
+              socketService.emit('getTradeHistoryDetails', {
+                period: 'hour',
+                network: activeNetwork || 'mainnet'
               });
             });
             break;
           }
           case 'pnl24h-request':
-            socketService.emit('getPnL24hDetails');
+            socketService.emit('getPnL24hDetails', { network: activeNetwork });
             break;
           case 'ml-predictions-request':
             socketService.emit('getMLPredictionsDetails');
@@ -261,9 +261,9 @@ const Dashboard = () => {
         }
       }
     };
-    
+
     window.addEventListener('ui:details', handler);
-    
+
     // Listen for backend responses - use updateDetails to prevent unnecessary re-renders
     let u1, u2, u3, u4, u5, u6, u7;
     if (socketService?.subscribe) {
@@ -271,9 +271,20 @@ const Dashboard = () => {
         updateDetails({ type: 'account-balance-details', data: payload });
       });
       u2 = socketService.subscribe('activeTradesDetails', (payload) => {
-        updateDetails({ 
-          type: lastRequestType === 'trade-balance-request' ? 'trade-balance-details' : 'active-trades-details', 
-          data: payload 
+        // CRITICAL: Ensure payload.active has TP/SL prices from backend
+        console.log('[Dashboard] Received activeTradesDetails from socket:', {
+          activeCount: payload?.active?.length || 0,
+          firstTrade: payload?.active?.[0] ? {
+            symbol: payload.active[0].symbol,
+            hasStopLossPrice: !!payload.active[0].stopLossPrice,
+            hasTakeProfitPrice: !!payload.active[0].takeProfitPrice,
+            stopLossPrice: payload.active[0].stopLossPrice,
+            takeProfitPrice: payload.active[0].takeProfitPrice
+          } : null
+        });
+        updateDetails({
+          type: lastRequestType === 'trade-balance-request' ? 'trade-balance-details' : 'active-trades-details',
+          data: payload
         });
       });
       u3 = socketService.subscribe('pnl24hDetails', (payload) => {
@@ -292,18 +303,18 @@ const Dashboard = () => {
         updateDetails({ type: 'ml-accuracy-details', data: payload });
       });
     }
-    
+
     return () => {
       window.removeEventListener('ui:details', handler);
-      try { 
-        if (u1) u1(); 
-        if (u2) u2(); 
-        if (u3) u3(); 
-        if (u4) u4(); 
-        if (u5) u5(); 
-        if (u6) u6(); 
-        if (u7) u7(); 
-      } catch {}
+      try {
+        if (u1) u1();
+        if (u2) u2();
+        if (u3) u3();
+        if (u4) u4();
+        if (u5) u5();
+        if (u6) u6();
+        if (u7) u7();
+      } catch { }
     };
   }, [socketService, lastRequestType, isMobile, updateDetails]);
 
@@ -316,30 +327,20 @@ const Dashboard = () => {
 
     const handler = (e) => {
       const detail = e?.detail || {};
-      
-      // #region agent log
-      fetch('http://localhost:7243/ingest/bec908fb-6ae0-4b85-9674-c2eeec48df17',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'Dashboard.jsx:318',message:'ui:details event received',data:{type:detail.type,hasData:!!detail.data,hasSnapshot:!!detail.snapshot,isMobile},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'G'})}).catch(()=>{});
-      // #endregion
-      
+
       if (!detail?.type) return;
-      
+
       // Don't open lightbox for simple tab navigation (account, trades, ml, stats, indicators, coin-checker)
       const tabNames = ['account', 'trades', 'ml', 'stats', 'indicators', 'coin-checker', 'dashboard'];
       if (tabNames.includes(detail.type)) {
-        // #region agent log
-        fetch('http://localhost:7243/ingest/bec908fb-6ae0-4b85-9674-c2eeec48df17',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'Dashboard.jsx:325',message:'Event ignored - tab navigation',data:{type:detail.type},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'G'})}).catch(()=>{});
-        // #endregion
         return; // Just tab navigation, don't open lightbox
       }
-      
+
       // Don't open if type is empty or invalid
       if (!detail.type || detail.type.trim() === '') {
-        // #region agent log
-        fetch('http://localhost:7243/ingest/bec908fb-6ae0-4b85-9674-c2eeec48df17',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'Dashboard.jsx:330',message:'Event ignored - empty type',data:{type:detail.type},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'G'})}).catch(()=>{});
-        // #endregion
         return;
       }
-      
+
       // Only open lightbox for actual detail requests
       // Convert request types to detail types
       let lightboxType = detail.type;
@@ -347,27 +348,19 @@ const Dashboard = () => {
         // Convert request to detail type
         lightboxType = detail.type.replace('-request', '-details');
       }
-      
-      // #region agent log
-      fetch('http://localhost:7243/ingest/bec908fb-6ae0-4b85-9674-c2eeec48df17',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'Dashboard.jsx:340',message:'Opening lightbox',data:{originalType:detail.type,lightboxType,hasData:!!detail.data,hasSnapshot:!!detail.snapshot,dataKeys:detail.data?Object.keys(detail.data):[]},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'G'})}).catch(()=>{});
-      // #endregion
-      
+
       // Haptic feedback
       if (navigator.vibrate) {
         navigator.vibrate(20);
       }
-      
+
       // Close any existing lightbox first to prevent stacking
       setMobileLightbox({ isOpen: false, type: null, data: null });
-      
+
       // Small delay to ensure clean state
       setTimeout(() => {
         const lightboxData = detail.data || detail.snapshot || {};
-        
-        // #region agent log
-        fetch('http://localhost:7243/ingest/bec908fb-6ae0-4b85-9674-c2eeec48df17',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'Dashboard.jsx:355',message:'Setting lightbox data',data:{lightboxType,dataKeys:Object.keys(lightboxData),tradesCount:lightboxData.trades?.length||0},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'G'})}).catch(()=>{});
-        // #endregion
-        
+
         setMobileLightbox({
           isOpen: true,
           type: lightboxType,
@@ -385,14 +378,14 @@ const Dashboard = () => {
   if (isMobile) {
     // Map tab IDs - default to account if not set
     const displayTab = mobileActiveTab || 'account';
-    
+
     return (
       <>
         <main className="flex-1 flex flex-col bg-black h-full overflow-hidden pb-16 md:pb-0">
           <MobileDashboard activeTab={displayTab} />
         </main>
-        <MobileTabNavigation 
-          activeTab={displayTab} 
+        <MobileTabNavigation
+          activeTab={displayTab}
           onTabChange={useCallback((tab) => {
             setMobileActiveTab(tab);
             updateDetails({ type: tab, data: {} });
@@ -429,7 +422,7 @@ const Dashboard = () => {
 
       <aside className="w-full md:w-2/5 bg-black border-t-2 md:border-t-0 md:border-l-2 border-hacker-green p-2 md:p-4 flex flex-col h-auto md:h-full overflow-y-auto md:overflow-hidden">
         <div className="mb-2 md:mb-4 flex-shrink-0">
-          <MLSuggestionInput />
+          <TradesStatusBar />
         </div>
         <DetailsPanel details={details} lastRequestType={lastRequestType} />
       </aside>

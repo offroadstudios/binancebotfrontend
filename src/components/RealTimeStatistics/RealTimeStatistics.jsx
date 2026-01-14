@@ -25,7 +25,8 @@ const RealTimeStatistics = () => {
     queryKey: ['statistics', activeNetwork],
     queryFn: async () => {
       try {
-        const response = await fetch(`/api/statistics?network=${activeNetwork}`);
+        // Add cache-busting parameter to ensure fresh data, especially for profit24h
+        const response = await fetch(`/api/statistics?network=${activeNetwork}&_t=${Date.now()}`);
         if (!response.ok) throw new Error('Failed to fetch statistics');
         return response.json();
       } catch (error) {
@@ -65,21 +66,29 @@ const RealTimeStatistics = () => {
     queryFn: async () => {
       try {
         const response = await fetch('/api/ml/accuracy/pre-trade?_t=' + Date.now());
-        if (!response.ok) throw new Error('Failed to fetch pre-trade accuracy');
+        // Always try to parse JSON even if response is not ok (backend now returns 200 with defaults)
         const data = await response.json();
         // Debug logging
         if (data.totalTrades > 0) {
           console.log('✅ Pre-trade accuracy data:', data);
         }
-        return data;
+        // Ensure we always return valid data structure
+        return {
+          accuracy: data.accuracy || 0,
+          totalTrades: data.totalTrades || 0,
+          recentAccuracy: data.recentAccuracy || 0
+        };
       } catch (error) {
         console.error('Error fetching pre-trade accuracy:', error);
+        // Always return valid default structure to prevent UI flickering
         return { accuracy: 0, totalTrades: 0, recentAccuracy: 0 };
       }
     },
     staleTime: 5000,
     refetchInterval: 10000, // Update every 10 seconds
     retry: 2,
+    // Provide initial data to prevent undefined state
+    placeholderData: { accuracy: 0, totalTrades: 0, recentAccuracy: 0 },
   });
 
   // PHASE 5: Fetch post-trade accuracy
@@ -88,21 +97,29 @@ const RealTimeStatistics = () => {
     queryFn: async () => {
       try {
         const response = await fetch('/api/ml/accuracy/post-trade?_t=' + Date.now());
-        if (!response.ok) throw new Error('Failed to fetch post-trade accuracy');
+        // Always try to parse JSON even if response is not ok (backend now returns 200 with defaults)
         const data = await response.json();
         // Debug logging
         if (data.totalTrades > 0) {
           console.log('✅ Post-trade accuracy data:', data);
         }
-        return data;
+        // Ensure we always return valid data structure
+        return {
+          accuracy: data.accuracy || 0,
+          totalTrades: data.totalTrades || 0,
+          recentAccuracy: data.recentAccuracy || 0
+        };
       } catch (error) {
         console.error('Error fetching post-trade accuracy:', error);
+        // Always return valid default structure to prevent UI flickering
         return { accuracy: 0, totalTrades: 0, recentAccuracy: 0 };
       }
     },
     staleTime: 5000,
     refetchInterval: 10000, // Update every 10 seconds
     retry: 2,
+    // Provide initial data to prevent undefined state
+    placeholderData: { accuracy: 0, totalTrades: 0, recentAccuracy: 0 },
   });
 
   // PHASE 5: Fetch A/B success rates - Real-time updates
@@ -111,19 +128,35 @@ const RealTimeStatistics = () => {
     queryFn: async () => {
       try {
         const response = await fetch('/api/ml/accuracy/ab-comparison?_t=' + Date.now());
-        if (!response.ok) throw new Error('Failed to fetch A/B comparison');
+        // Always try to parse JSON even if response is not ok (backend now returns 200 with defaults)
         const data = await response.json();
         // Debug logging
         const totalTrades = (data.methodA?.trades || 0) + (data.methodB?.trades || 0);
         if (totalTrades > 0) {
           console.log('✅ A/B comparison data:', data);
         }
-        return data;
+        // Ensure we always return valid data structure
+        return {
+          methodA: {
+            accuracy: data.methodA?.accuracy || 0,
+            trades: data.methodA?.trades || 0,
+            winRate: data.methodA?.winRate || 0
+          },
+          methodB: {
+            accuracy: data.methodB?.accuracy || 0,
+            trades: data.methodB?.trades || 0,
+            winRate: data.methodB?.winRate || 0
+          },
+          winner: data.winner || 'TIE',
+          abDifference: data.abDifference || 0,
+          abDifferencePercentage: data.abDifferencePercentage || 0
+        };
       } catch (error) {
         console.error('Error fetching A/B comparison:', error);
-        return { 
-          methodA: { accuracy: 0, trades: 0, winRate: 0 }, 
-          methodB: { accuracy: 0, trades: 0, winRate: 0 }, 
+        // Always return valid default structure to prevent UI flickering
+        return {
+          methodA: { accuracy: 0, trades: 0, winRate: 0 },
+          methodB: { accuracy: 0, trades: 0, winRate: 0 },
           winner: 'TIE',
           abDifference: 0,
           abDifferencePercentage: 0
@@ -135,6 +168,14 @@ const RealTimeStatistics = () => {
     refetchOnWindowFocus: true, // Refetch when window gains focus
     refetchOnReconnect: true, // Refetch on reconnect
     retry: 2,
+    // Provide initial data to prevent undefined state
+    placeholderData: {
+      methodA: { accuracy: 0, trades: 0, winRate: 0 },
+      methodB: { accuracy: 0, trades: 0, winRate: 0 },
+      winner: 'TIE',
+      abDifference: 0,
+      abDifferencePercentage: 0
+    },
   });
 
   // Listen for trade events to force immediate AB comparison refresh
@@ -186,7 +227,7 @@ const RealTimeStatistics = () => {
   // Merge API and WebSocket data
   const mergedData = useMemo(() => {
     if (!statistics) return null;
-    
+
     // Merge with WebSocket data if available
     if (wsData) {
       return {
@@ -199,7 +240,7 @@ const RealTimeStatistics = () => {
         },
         ml: {
           ...statistics.ml,
-          accuracy: wsData.mlStatus?.accuracy 
+          accuracy: wsData.mlStatus?.accuracy
             ? (wsData.mlStatus.accuracy > 1 ? wsData.mlStatus.accuracy / 100 : wsData.mlStatus.accuracy) * 100
             : statistics.ml.accuracy,
           totalPredictions: wsData.mlStatus?.totalPredictions || statistics.ml.totalPredictions,
@@ -212,7 +253,7 @@ const RealTimeStatistics = () => {
         }
       };
     }
-    
+
     return statistics;
   }, [statistics, wsData]);
 
@@ -226,7 +267,7 @@ const RealTimeStatistics = () => {
     const now = Date.now();
     const dayAgo = now - (24 * 60 * 60 * 1000);
     const targetNetwork = activeNetwork === 'testnet' ? 'TESTNET' : 'MAINNET';
-    
+
     // CRITICAL: Filter by network and time (last 24 hours)
     const last24hTrades = tradeHistory.filter(t => {
       const tradeTime = Number(t.timestamp || 0);
@@ -257,13 +298,60 @@ const RealTimeStatistics = () => {
   }
 
   return (
-    <AllStatistics 
-      data={mergedData} 
-      topTrades={topTrades} 
-      preTradeAccuracy={preTradeAccuracy} 
-      postTradeAccuracy={postTradeAccuracy} 
+    <AllStatistics
+      data={mergedData}
+      topTrades={topTrades}
+      preTradeAccuracy={preTradeAccuracy}
+      postTradeAccuracy={postTradeAccuracy}
       abComparison={abComparison}
       shouldMaskNumbers={shouldMaskNumbers}
+    />
+  );
+};
+
+/**
+ * Market Events Box
+ * Displays real-time risk score and upcoming events
+ */
+const MarketEventsBox = () => {
+  // Use React Query to fetch events
+  const { data: eventsData, isLoading } = useQuery({
+    queryKey: ['market-events'],
+    queryFn: async () => {
+      const response = await fetch('/api/calendar/events');
+      if (!response.ok) throw new Error('Failed to fetch events');
+      return await response.json();
+    },
+    refetchInterval: 60000, // Refresh every minute
+    staleTime: 30000,
+  });
+
+  const handleClick = () => {
+    window.dispatchEvent(new CustomEvent('ui:details', {
+      detail: {
+        type: 'market-events',
+        data: eventsData || {}
+      }
+    }));
+  };
+
+  const riskScore = eventsData?.riskScore || 0;
+  const events = eventsData?.events || [];
+  const riskLevel = eventsData?.riskLevel || (isLoading ? 'LOADING...' : 'LOW');
+
+  // Dynamic color based on risk
+  const color = riskScore >= 0.8 ? 'text-red-400' : riskScore >= 0.5 ? 'text-yellow-400' : 'text-green-400';
+  const barColor = riskScore >= 0.8 ? 'bg-red-400' : riskScore >= 0.5 ? 'bg-yellow-400' : 'bg-green-400';
+
+  return (
+    <StatBox
+      label="📅 MARKET EVENTS"
+      value={isLoading ? "..." : riskLevel}
+      subtitle={isLoading ? "Loading..." : `${events.length} Events | Risk: ${(riskScore * 100).toFixed(0)}%`}
+      color={color}
+      barColor={barColor}
+      barWidth={Math.min(100, riskScore * 100)}
+      onClick={handleClick}
     />
   );
 };
@@ -287,17 +375,35 @@ const AllStatistics = ({ data, topTrades, preTradeAccuracy, postTradeAccuracy, a
 
   // Emit details event
   const emitDetails = (type, data) => {
-    window.dispatchEvent(new CustomEvent('ui:details', { 
-      detail: { type, data } 
+    window.dispatchEvent(new CustomEvent('ui:details', {
+      detail: { type, data }
     }));
   };
 
   const maskText = (txt) => shouldMaskNumbers ? '****' : txt;
 
   return (
-    <div className="w-full h-full flex flex-col overflow-hidden">
+    <div
+      className="w-full h-full flex flex-col overflow-hidden"
+      style={{
+        minHeight: '0',
+        minWidth: '0',
+        visibility: 'visible',
+        display: 'flex',
+        transform: 'translateZ(0)' // Force hardware acceleration for Windows
+      }}
+    >
       {/* Row 1: TRADE EXECUTION STATUS + PERFORMANCE (4 boxes) */}
-      <div className="flex-1 min-h-0 grid grid-cols-2 md:grid-cols-4 gap-1 md:gap-2 overflow-hidden mb-1">
+      <div
+        className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-1 md:gap-2 overflow-hidden mb-1"
+        style={{
+          minHeight: '0',
+          minWidth: '0',
+          visibility: 'visible',
+          display: 'grid',
+          transform: 'translateZ(0)' // Force hardware acceleration for Windows
+        }}
+      >
         {/* Service Status Boxes - Replaces ML Training */}
         <div className="col-span-2 md:col-span-2 overflow-hidden relative">
           <ServiceStatusBoxes />
@@ -327,51 +433,34 @@ const AllStatistics = ({ data, topTrades, preTradeAccuracy, postTradeAccuracy, a
       </div>
 
       {/* Row 2: RESEARCH-BASED ENHANCEMENTS (4 boxes) */}
-      <div className="flex-1 min-h-0 grid grid-cols-2 md:grid-cols-4 gap-1 md:gap-2 overflow-hidden">
-        {/* ML Chat (compact) */}
-        <div className="border border-hacker-green rounded bg-black flex flex-col box-glow overflow-hidden min-w-0">
+      <div
+        className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-1 md:gap-2 overflow-hidden"
+        style={{
+          minHeight: '0',
+          minWidth: '0',
+          visibility: 'visible',
+          display: 'grid',
+          transform: 'translateZ(0)' // Force hardware acceleration for Windows
+        }}
+      >
+        {/* Ask Jade (compact) */}
+        <div
+          className="border border-hacker-green rounded bg-black flex flex-col box-glow overflow-hidden min-w-0"
+          style={{
+            minHeight: '0',
+            minWidth: '0',
+            visibility: 'visible',
+            display: 'flex',
+            transform: 'translateZ(0)', // Force hardware acceleration for Windows
+            backfaceVisibility: 'hidden' // Prevent flickering on Windows
+          }}
+        >
           <MLChat />
         </div>
 
         {/* PHASE 5: Pre-Trade Accuracy */}
-        <StatBox
-          label="🎯 PRE-TRADE ACC"
-          value={maskText((() => {
-            const acc = preTradeAccuracy?.accuracy || 0;
-            const totalTrades = preTradeAccuracy?.totalTrades || 0;
-            if (totalTrades === 0) return "N/A";
-            return `${acc.toFixed(1)}%`;
-          })())}
-          subtitle={maskText((() => {
-            const totalTrades = preTradeAccuracy?.totalTrades || 0;
-            if (totalTrades === 0) {
-              return "AWAITING TRADES";
-            }
-            return `Prediction → Open | ${totalTrades} trades`;
-          })())}
-          color={(() => {
-            const acc = preTradeAccuracy?.accuracy || 0;
-            const totalTrades = preTradeAccuracy?.totalTrades || 0;
-            if (totalTrades === 0) return "text-gray-400";
-            if (acc >= 70) return "text-green-400";
-            if (acc >= 50) return "text-yellow-400";
-            return "text-red-400";
-          })()}
-          barColor={(() => {
-            const acc = preTradeAccuracy?.accuracy || 0;
-            const totalTrades = preTradeAccuracy?.totalTrades || 0;
-            if (totalTrades === 0) return "bg-gray-600";
-            if (acc >= 70) return "bg-green-400";
-            if (acc >= 50) return "bg-yellow-400";
-            return "bg-red-400";
-          })()}
-          barWidth={(() => {
-            const acc = preTradeAccuracy?.accuracy || 0;
-            const totalTrades = preTradeAccuracy?.totalTrades || 0;
-            if (totalTrades === 0) return 0;
-            return Math.min(100, acc);
-          })()}
-        />
+        {/* MARKET EVENTS & SENTIMENT (Replaces Pre-Trade Acc) */}
+        <MarketEventsBox />
 
         {/* PHASE 5: Post-Trade Accuracy */}
         <StatBox
@@ -501,19 +590,19 @@ const TradeTermBox = ({ shortTerm, mediumTerm, longTerm, total }) => {
       {/* Multi-color status bar showing breakdown */}
       <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/50 flex overflow-hidden">
         {shortTerm > 0 && (
-          <div 
+          <div
             className="h-full bg-cyan-400 transition-all"
             style={{ width: `${shortTerm}%` }}
           />
         )}
         {mediumTerm > 0 && (
-          <div 
+          <div
             className="h-full bg-yellow-400 transition-all"
             style={{ width: `${mediumTerm}%` }}
           />
         )}
         {longTerm > 0 && (
-          <div 
+          <div
             className="h-full bg-green-400 transition-all"
             style={{ width: `${longTerm}%` }}
           />
@@ -538,7 +627,7 @@ const TradingStrategyBox = ({ onDetailsClick }) => {
   // Backend budget + live margin usage (amountInTrade) to drive the status bar
   const [budgetStatus, setBudgetStatus] = React.useState({ total: null, used: 0, remaining: null });
   const [amountInTrade, setAmountInTrade] = React.useState(0);
-  
+
   // Main trading state
   const [isTrading, setIsTrading] = React.useState(false);
   const [isTradingLoading, setIsTradingLoading] = React.useState(false);
@@ -548,7 +637,7 @@ const TradingStrategyBox = ({ onDetailsClick }) => {
   React.useEffect(() => {
     localStorage.setItem('tradingMode', tradingMode);
   }, [tradingMode]);
-  
+
   React.useEffect(() => {
     localStorage.setItem('tradeBudget', tradeBudget);
   }, [tradeBudget]);
@@ -591,8 +680,8 @@ const TradingStrategyBox = ({ onDetailsClick }) => {
       setAmountInTrade(latest.amountInTrade);
     }
     return () => {
-      try { unsubAccount && unsubAccount(); } catch {}
-      try { unsubStatus && unsubStatus(); } catch {}
+      try { unsubAccount && unsubAccount(); } catch { }
+      try { unsubStatus && unsubStatus(); } catch { }
     };
   }, []);
 
@@ -601,10 +690,10 @@ const TradingStrategyBox = ({ onDetailsClick }) => {
     const checkConnection = () => {
       setIsConnected(dataStream.isConnected());
     };
-    
+
     checkConnection();
     const interval = setInterval(checkConnection, 2000);
-    
+
     // Listen for trading status updates
     const handleTradingStatus = (data) => {
       if (data && data.event === 'started') {
@@ -615,10 +704,10 @@ const TradingStrategyBox = ({ onDetailsClick }) => {
         setIsTrading(data.isTrading);
       }
     };
-    
+
     // Subscribe to trading events
     const unsubscribeTrading = dataStream.subscribe('trading', handleTradingStatus);
-    
+
     // Also subscribe to status updates which may contain trading status
     const handleStatusUpdate = (status) => {
       if (status && typeof status.isTrading === 'boolean') {
@@ -626,7 +715,7 @@ const TradingStrategyBox = ({ onDetailsClick }) => {
       }
     };
     const unsubscribeStatus = dataStream.subscribe('status', handleStatusUpdate);
-    
+
     return () => {
       clearInterval(interval);
       if (unsubscribeTrading) unsubscribeTrading();
@@ -637,7 +726,7 @@ const TradingStrategyBox = ({ onDetailsClick }) => {
   // Main trading handlers
   const handleStartTrading = useCallback(async () => {
     if (isTradingLoading || isTrading || !isConnected) return;
-    
+
     setIsTradingLoading(true);
     try {
       const parsedBudget = tradeBudget && !Number.isNaN(Number(tradeBudget)) ? Number(tradeBudget) : null;
@@ -658,7 +747,7 @@ const TradingStrategyBox = ({ onDetailsClick }) => {
 
   const handleStopTrading = useCallback(async () => {
     if (isTradingLoading || !isTrading) return;
-    
+
     setIsTradingLoading(true);
     try {
       const sent = dataStream.send('stopTrading');
@@ -684,7 +773,7 @@ const TradingStrategyBox = ({ onDetailsClick }) => {
     : 'bg-gray-600';
 
   return (
-    <div 
+    <div
       className="border border-hacker-green rounded bg-black flex flex-col items-center justify-center box-glow overflow-hidden relative select-none cursor-pointer hover:bg-hacker-green hover:bg-opacity-10 transition-all"
       onClick={() => onDetailsClick('trading-strategy-details', { tradingMode })}
     >
@@ -701,16 +790,15 @@ const TradingStrategyBox = ({ onDetailsClick }) => {
           disabled={!canControlTrading()}
         />
       </div>
-      
+
       {/* Aggressive/Moderate Selector */}
       <div className="w-full px-2 flex items-center justify-center gap-1 mb-1" onClick={(e) => e.stopPropagation()}>
         <button
           onClick={() => setTradingMode('moderate')}
-          className={`flex-1 px-2 py-1 text-[10px] font-hacker font-bold border-2 rounded transition-all ${
-            tradingMode === 'moderate'
+          className={`flex-1 px-2 py-1 text-[10px] font-hacker font-bold border-2 rounded transition-all ${tradingMode === 'moderate'
               ? 'border-green-500 bg-green-500/30 text-green-400'
               : 'border-hacker-green/50 bg-black text-hacker-green/70 hover:bg-hacker-green/10'
-          }`}
+            }`}
           disabled={isTrading || !canControlTrading()}
           title={isTrading ? 'Cannot change mode while trading' : 'Moderate trading mode'}
         >
@@ -718,18 +806,17 @@ const TradingStrategyBox = ({ onDetailsClick }) => {
         </button>
         <button
           onClick={() => setTradingMode('aggressive')}
-          className={`flex-1 px-2 py-1 text-[10px] font-hacker font-bold border-2 rounded transition-all ${
-            tradingMode === 'aggressive'
+          className={`flex-1 px-2 py-1 text-[10px] font-hacker font-bold border-2 rounded transition-all ${tradingMode === 'aggressive'
               ? 'border-red-500 bg-red-500/30 text-red-400'
               : 'border-hacker-green/50 bg-black text-hacker-green/70 hover:bg-hacker-green/10'
-          }`}
+            }`}
           disabled={isTrading || !canControlTrading()}
           title={isTrading ? 'Cannot change mode while trading' : 'Aggressive trading mode'}
         >
           AGGRESSIVE
         </button>
       </div>
-      
+
       {/* Main Trading Start/Stop Buttons */}
       <div className="w-full px-2 pb-2 flex flex-col gap-1.5" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-center gap-1">
@@ -738,35 +825,33 @@ const TradingStrategyBox = ({ onDetailsClick }) => {
         </div>
         <div className="flex items-center gap-2 justify-center">
           <button
-            className={`px-2 py-1 text-[10px] font-hacker font-bold border-2 rounded transition-all ${
-              isTrading || isTradingLoading || !isConnected || !canControlTrading()
+            className={`px-2 py-1 text-[10px] font-hacker font-bold border-2 rounded transition-all ${isTrading || isTradingLoading || !isConnected || !canControlTrading()
                 ? 'opacity-50 cursor-not-allowed border-hacker-green/50 bg-hacker-green/10 text-hacker-green/50'
                 : 'border-green-500 bg-green-500/20 hover:bg-green-500/40 text-green-400 hover:shadow-lg hover:shadow-green-500/30 active:scale-95'
-            }`}
+              }`}
             onClick={handleStartTrading}
-          disabled={isTrading || isTradingLoading || !isConnected || !canControlTrading()}
-          title={!isConnected ? 'Not connected to server' : (!canControlTrading() ? 'Read-only mode' : 'Start Trading')}
+            disabled={isTrading || isTradingLoading || !isConnected || !canControlTrading()}
+            title={!isConnected ? 'Not connected to server' : (!canControlTrading() ? 'Read-only mode' : 'Start Trading')}
           >
             {isTradingLoading && !isTrading ? '⏳' : '▶ START'}
           </button>
           <button
-            className={`px-2 py-1 text-[10px] font-hacker font-bold border-2 rounded transition-all ${
-              !isTrading || isTradingLoading || !isConnected || !canControlTrading()
+            className={`px-2 py-1 text-[10px] font-hacker font-bold border-2 rounded transition-all ${!isTrading || isTradingLoading || !isConnected || !canControlTrading()
                 ? 'opacity-50 cursor-not-allowed border-hacker-green/50 bg-hacker-green/10 text-hacker-green/50'
                 : 'border-red-500 bg-red-500/20 hover:bg-red-500/40 text-red-400 hover:shadow-lg hover:shadow-red-500/30 active:scale-95'
-            }`}
+              }`}
             onClick={handleStopTrading}
-          disabled={!isTrading || isTradingLoading || !isConnected || !canControlTrading()}
-          title={!isConnected ? 'Not connected to server' : (!canControlTrading() ? 'Read-only mode' : 'Stop Trading')}
+            disabled={!isTrading || isTradingLoading || !isConnected || !canControlTrading()}
+            title={!isConnected ? 'Not connected to server' : (!canControlTrading() ? 'Read-only mode' : 'Stop Trading')}
           >
             {isTradingLoading && isTrading ? '⏳' : '■ STOP'}
           </button>
         </div>
       </div>
-      
+
       {/* Status bar */}
       <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/50">
-        <div 
+        <div
           className={`h-full transition-all ${barColor}`}
           style={{ width: `${budgetPercent}%` }}
         />
@@ -779,17 +864,36 @@ const TradingStrategyBox = ({ onDetailsClick }) => {
  * Stat Box Component
  * Reusable component for displaying statistics
  * Matches the size and style of predictions/patterns boxes
+ * Fixed for Windows browser rendering issues
  */
 const StatBox = ({ label, value, subtitle, color, barColor, barWidth, onClick }) => {
   return (
-    <div 
+    <div
       className={`border border-hacker-green rounded bg-black flex flex-col items-center justify-center box-glow overflow-hidden relative ${onClick ? 'cursor-pointer hover:bg-hacker-green hover:bg-opacity-10 transition-all select-none' : ''}`}
       onClick={onClick}
+      style={{
+        minHeight: '0',
+        minWidth: '0',
+        visibility: 'visible',
+        display: 'flex',
+        willChange: 'auto',
+        transform: 'translateZ(0)', // Force hardware acceleration for Windows
+        backfaceVisibility: 'hidden' // Prevent flickering on Windows
+      }}
     >
       <div className="text-hacker-green font-hacker text-2xs mb-0.5 flex-shrink-0">{label}</div>
-      <div className="overflow-hidden flex items-center justify-center max-w-full px-1 flex-1 min-h-0">
-        <TickerNumber 
-          value={value} 
+      <div
+        className="overflow-hidden flex items-center justify-center max-w-full px-1 flex-1"
+        style={{
+          minHeight: '0',
+          minWidth: '0',
+          visibility: 'visible',
+          display: 'flex',
+          transform: 'translateZ(0)' // Force hardware acceleration
+        }}
+      >
+        <TickerNumber
+          value={value}
           className={`font-hacker text-xl md:text-2xl font-bold ${color}`}
           color={color}
         />
@@ -800,7 +904,7 @@ const StatBox = ({ label, value, subtitle, color, barColor, barWidth, onClick })
       {/* Status bar */}
       {barWidth !== undefined && (
         <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/50">
-          <div 
+          <div
             className={`h-full ${barColor} transition-all`}
             style={{ width: `${barWidth}%` }}
           />

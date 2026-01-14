@@ -45,11 +45,55 @@ const MobileQuickAccess = ({ isOpen, onClose }) => {
     },
     {
       id: 'ml-chat',
-      label: 'ML Chat',
+      label: 'Ask Jade',
       icon: '💬',
       action: () => {
         window.dispatchEvent(new CustomEvent('ui:details', {
           detail: { type: 'ml-chat', data: {} }
+        }));
+        onClose();
+      }
+    },
+    {
+      id: 'system-health',
+      label: 'System Health',
+      icon: '🏥',
+      action: () => {
+        window.dispatchEvent(new CustomEvent('ui:details', {
+          detail: { type: 'system-health', data: {} }
+        }));
+        onClose();
+      }
+    },
+    {
+      id: 'trade-analysis',
+      label: 'Trade Analysis',
+      icon: '🤖',
+      action: () => {
+        window.dispatchEvent(new CustomEvent('ui:details', {
+          detail: { type: 'trade-analysis', data: {} }
+        }));
+        onClose();
+      }
+    },
+    {
+      id: 'top50',
+      label: 'Top 50 Coins',
+      icon: '📈',
+      action: () => {
+        window.dispatchEvent(new CustomEvent('ui:details', {
+          detail: { type: 'top50-details', data: {} }
+        }));
+        onClose();
+      }
+    },
+    {
+      id: 'documentation',
+      label: 'Documentation',
+      icon: '📚',
+      action: () => {
+        window.dispatchEvent(new CustomEvent('ui:details', {
+          detail: { type: 'documentation', data: {} }
         }));
         onClose();
       }
@@ -111,7 +155,7 @@ const MobileQuickAccess = ({ isOpen, onClose }) => {
         </div>
 
         {/* Actions Grid */}
-        <div className="p-4 grid grid-cols-2 gap-3">
+        <div className="p-4 grid grid-cols-2 gap-3 overflow-y-auto max-h-[50vh]">
           {quickActions.map((action) => (
             <button
               key={action.id}

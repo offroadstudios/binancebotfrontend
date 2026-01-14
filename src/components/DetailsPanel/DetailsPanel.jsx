@@ -12,13 +12,15 @@ import MLChat from '../MLChat/MLChat.jsx';
 import MLTrainingVisualization from '../MLTrainingVisualization/MLTrainingVisualization.jsx';
 import RedisInspector from '../RedisInspector/RedisInspector.jsx';
 import ServiceDetails from '../ServiceDetails/ServiceDetails.jsx';
+import SystemOverviewDetails from '../SystemOverviewDetails/SystemOverviewDetails.jsx';
+import SystemProcessesDetails from '../SystemProcessesDetails/SystemProcessesDetails.jsx';
 import MLPredictionsDetails from '../MLPredictionsDetails/MLPredictionsDetails.jsx';
 import TAGARCHDetails from '../TAGARCHDetails/TAGARCHDetails.jsx';
 import HistoricalDataAnalysisDetails from '../HistoricalDataAnalysisDetails/HistoricalDataAnalysisDetails.jsx';
 import TradeAnalysisModal from '../TradeAnalysis/TradeAnalysisModal.jsx';
 import Top50DetailsPanel from '../Top50DetailsPanel/Top50DetailsPanel.jsx';
-import Top50TimeframePanel from '../Top50DetailsPanel/Top50TimeframePanel.jsx';
 import SystemHealthDashboard from '../SystemHealthDashboard/SystemHealthDashboard.jsx';
+import ActiveTradeCard from './ActiveTradeCard.jsx';
 import dataStream from '../../services/dataStream.js';
 
 /**
@@ -43,10 +45,10 @@ const TradingStrategyDetails = ({ details }) => {
     const checkConnection = () => {
       setIsConnected(dataStream?.isConnected() || false);
     };
-    
+
     checkConnection();
     const interval = setInterval(checkConnection, 2000);
-    
+
     // Listen for trading status updates
     const handleTradingStatus = (data) => {
       if (data && data.event === 'started') {
@@ -57,7 +59,7 @@ const TradingStrategyDetails = ({ details }) => {
         setIsTrading(data.isTrading);
       }
     };
-    
+
     if (dataStream) {
       const unsubscribeTrading = dataStream.subscribe('trading', handleTradingStatus);
       const handleStatusUpdate = (status) => {
@@ -66,20 +68,20 @@ const TradingStrategyDetails = ({ details }) => {
         }
       };
       const unsubscribeStatus = dataStream.subscribe('status', handleStatusUpdate);
-      
+
       return () => {
         clearInterval(interval);
         if (unsubscribeTrading) unsubscribeTrading();
         if (unsubscribeStatus) unsubscribeStatus();
       };
     }
-    
+
     return () => clearInterval(interval);
   }, []);
 
   const handleStartTrading = async () => {
     if (isTradingLoading || isTrading || !isConnected) return;
-    
+
     setIsTradingLoading(true);
     try {
       if (dataStream) {
@@ -97,7 +99,7 @@ const TradingStrategyDetails = ({ details }) => {
 
   const handleStopTrading = async () => {
     if (isTradingLoading || !isTrading) return;
-    
+
     setIsTradingLoading(true);
     try {
       if (dataStream) {
@@ -137,11 +139,10 @@ const TradingStrategyDetails = ({ details }) => {
             <button
               onClick={() => setTradingMode('moderate')}
               disabled={isTrading}
-              className={`flex-1 px-4 py-3 text-sm font-hacker font-bold border-2 rounded transition-all ${
-                tradingMode === 'moderate'
-                  ? 'border-green-500 bg-green-500/30 text-green-400'
-                  : 'border-hacker-green/50 bg-black text-hacker-green/70 hover:bg-hacker-green/10'
-              } ${isTrading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+              className={`flex-1 px-4 py-3 text-sm font-hacker font-bold border-2 rounded transition-all ${tradingMode === 'moderate'
+                ? 'border-green-500 bg-green-500/30 text-green-400'
+                : 'border-hacker-green/50 bg-black text-hacker-green/70 hover:bg-hacker-green/10'
+                } ${isTrading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
               title={isTrading ? 'Cannot change mode while trading' : 'Moderate trading mode - Lower risk, conservative approach'}
             >
               MODERATE
@@ -149,18 +150,17 @@ const TradingStrategyDetails = ({ details }) => {
             <button
               onClick={() => setTradingMode('aggressive')}
               disabled={isTrading}
-              className={`flex-1 px-4 py-3 text-sm font-hacker font-bold border-2 rounded transition-all ${
-                tradingMode === 'aggressive'
-                  ? 'border-red-500 bg-red-500/30 text-red-400'
-                  : 'border-hacker-green/50 bg-black text-hacker-green/70 hover:bg-hacker-green/10'
-              } ${isTrading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+              className={`flex-1 px-4 py-3 text-sm font-hacker font-bold border-2 rounded transition-all ${tradingMode === 'aggressive'
+                ? 'border-red-500 bg-red-500/30 text-red-400'
+                : 'border-hacker-green/50 bg-black text-hacker-green/70 hover:bg-hacker-green/10'
+                } ${isTrading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
               title={isTrading ? 'Cannot change mode while trading' : 'Aggressive trading mode - Higher risk, more frequent trades'}
             >
               AGGRESSIVE
             </button>
           </div>
           <div className="mt-2 text-xs text-gray-500">
-            {tradingMode === 'moderate' 
+            {tradingMode === 'moderate'
               ? 'Moderate mode uses conservative risk management and fewer trades'
               : 'Aggressive mode uses higher leverage and more frequent trading opportunities'}
           </div>
@@ -171,11 +171,10 @@ const TradingStrategyDetails = ({ details }) => {
           <button
             onClick={handleStartTrading}
             disabled={isTrading || isTradingLoading || !isConnected}
-            className={`px-6 py-3 text-sm font-hacker font-bold border-2 rounded transition-all ${
-              isTrading || isTradingLoading || !isConnected
-                ? 'opacity-50 cursor-not-allowed border-hacker-green/50 bg-hacker-green/10 text-hacker-green/50'
-                : 'border-green-500 bg-green-500/20 hover:bg-green-500/40 text-green-400 hover:shadow-lg hover:shadow-green-500/30 active:scale-95'
-            }`}
+            className={`px-6 py-3 text-sm font-hacker font-bold border-2 rounded transition-all ${isTrading || isTradingLoading || !isConnected
+              ? 'opacity-50 cursor-not-allowed border-hacker-green/50 bg-hacker-green/10 text-hacker-green/50'
+              : 'border-green-500 bg-green-500/20 hover:bg-green-500/40 text-green-400 hover:shadow-lg hover:shadow-green-500/30 active:scale-95'
+              }`}
             title={!isConnected ? 'Not connected to server' : 'Start Trading'}
           >
             {isTradingLoading && !isTrading ? '⏳' : '▶ START TRADING'}
@@ -183,11 +182,10 @@ const TradingStrategyDetails = ({ details }) => {
           <button
             onClick={handleStopTrading}
             disabled={!isTrading || isTradingLoading || !isConnected}
-            className={`px-6 py-3 text-sm font-hacker font-bold border-2 rounded transition-all ${
-              !isTrading || isTradingLoading || !isConnected
-                ? 'opacity-50 cursor-not-allowed border-hacker-green/50 bg-hacker-green/10 text-hacker-green/50'
-                : 'border-red-500 bg-red-500/20 hover:bg-red-500/40 text-red-400 hover:shadow-lg hover:shadow-red-500/30 active:scale-95'
-            }`}
+            className={`px-6 py-3 text-sm font-hacker font-bold border-2 rounded transition-all ${!isTrading || isTradingLoading || !isConnected
+              ? 'opacity-50 cursor-not-allowed border-hacker-green/50 bg-hacker-green/10 text-hacker-green/50'
+              : 'border-red-500 bg-red-500/20 hover:bg-red-500/40 text-red-400 hover:shadow-lg hover:shadow-red-500/30 active:scale-95'
+              }`}
             title={!isConnected ? 'Not connected to server' : 'Stop Trading'}
           >
             {isTradingLoading && isTrading ? '⏳' : '■ STOP TRADING'}
@@ -255,9 +253,20 @@ const ShortlistedCoinsSection = () => {
               </div>
               <div className="text-gray-400 mt-1">
                 Direction: <span className="text-yellow-400">{coin.direction || 'N/A'}</span>
-                {coin.confidence && (
+                {coin.confidence !== undefined && (
                   <span className="ml-2">
-                    Confidence: <span className="text-green-400">{(coin.confidence * 100).toFixed(0)}%</span>
+                    {coin.confidence_boosted ? (
+                      <>
+                        Confidence: <span className="text-gray-500">{((coin.confidence_original || coin.confidence) * 100).toFixed(0)}%</span>
+                        {' → '}
+                        <span className="text-green-400 font-bold">{(coin.confidence_boosted * 100).toFixed(0)}%</span>
+                        {coin.confidence_boost_percent && (
+                          <span className="text-yellow-400 text-[10px] ml-1">(+{coin.confidence_boost_percent.toFixed(1)}%)</span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-green-400">{(coin.confidence * 100).toFixed(0)}%</span>
+                    )}
                   </span>
                 )}
               </div>
@@ -321,9 +330,20 @@ const ValidatedCoinsSection = () => {
         </div>
         <div className="text-gray-400 mt-1">
           Direction: <span className="text-yellow-400">{opportunity.direction || 'N/A'}</span>
-          {opportunity.confidence && (
+          {opportunity.confidence !== undefined && (
             <span className="ml-2">
-              Confidence: <span className="text-green-400">{(opportunity.confidence * 100).toFixed(0)}%</span>
+              {opportunity.confidence_boosted ? (
+                <>
+                  Confidence: <span className="text-gray-500">{((opportunity.confidence_original || opportunity.confidence) * 100).toFixed(0)}%</span>
+                  {' → '}
+                  <span className="text-green-400 font-bold">{(opportunity.confidence_boosted * 100).toFixed(0)}%</span>
+                  {opportunity.confidence_boost_percent && (
+                    <span className="text-yellow-400 text-[10px] ml-1">(+{opportunity.confidence_boost_percent.toFixed(1)}%)</span>
+                  )}
+                </>
+              ) : (
+                <span className="text-green-400">{(opportunity.confidence * 100).toFixed(0)}%</span>
+              )}
             </span>
           )}
         </div>
@@ -374,11 +394,11 @@ const RedisKeysList = ({ pattern }) => {
       {keys.slice(0, 20).map((keyData, idx) => {
         const age = keyData.age !== null ? Math.round(keyData.age / 1000) : null;
         const freshness = keyData.freshness || 'unknown';
-        const freshnessColor = 
+        const freshnessColor =
           freshness === 'very_fresh' || freshness === 'fresh' ? 'text-green-400' :
-          freshness === 'recent' || freshness === 'stale' ? 'text-yellow-400' :
-          'text-red-400';
-        
+            freshness === 'recent' || freshness === 'stale' ? 'text-yellow-400' :
+              'text-red-400';
+
         return (
           <button
             key={idx}
@@ -412,12 +432,12 @@ const RedisKeysList = ({ pattern }) => {
 // CRITICAL: Uses the EXACT same calculation logic as TradesStrip to ensure consistency
 const RealTimePnLView = ({ details }) => {
   const { activeNetwork } = useNetwork();
-  
+
   // Determine if this is 24H P&L or Current P&L from details type
   const isCurrentPnL = details?.type === 'current-pnl-request' || details?.type === 'current-pnl-details';
   const is24hPnL = details?.type === 'pnl24h-request' || details?.type === 'pnl24h-details';
   const finalIs24hPnL = is24hPnL || (!isCurrentPnL);
-  
+
   // Store data per network (same structure as TradesStrip)
   const [networkData, setNetworkData] = useState({
     mainnet: {
@@ -431,10 +451,10 @@ const RealTimePnLView = ({ details }) => {
       profit24h: 0,
     },
   });
-  
+
   // Get current network's data
   const currentData = useMemo(() => networkData[activeNetwork] || networkData.mainnet, [networkData, activeNetwork]);
-  
+
   // CRITICAL: Use dataStream (same as TradesStrip) to get active positions and account data
   useEffect(() => {
     // Subscribe to trades updates (active positions)
@@ -442,7 +462,7 @@ const RealTimePnLView = ({ details }) => {
       const net = detectNetworkFromPayload(data, activeNetwork);
       const t = data?.trades || data || {};
       const activePositions = Array.isArray(t.active) ? t.active : [];
-      
+
       setNetworkData(prev => ({
         ...prev,
         [net]: {
@@ -451,11 +471,11 @@ const RealTimePnLView = ({ details }) => {
         },
       }));
     };
-    
+
     // Subscribe to account updates (24h P&L and server currentPnL)
     const onAccount = (data) => {
       const net = detectNetworkFromPayload(data, activeNetwork);
-      
+
       setNetworkData(prev => ({
         ...prev,
         [net]: {
@@ -463,29 +483,29 @@ const RealTimePnLView = ({ details }) => {
           profit24h: data?.profit24h ?? prev[net]?.profit24h ?? 0,
           // Only update currentPnL from server if we have no active positions
           // (will be calculated from positions if they exist)
-          currentPnL: (prev[net]?.activePositions?.length || 0) === 0 
+          currentPnL: (prev[net]?.activePositions?.length || 0) === 0
             ? (data?.totalPnL ?? prev[net]?.currentPnL ?? 0)
             : prev[net]?.currentPnL ?? 0,
         },
       }));
     };
-    
+
     const unsubTrades = dataStream.subscribe('trades', onStatus);
     const unsubAccount = dataStream.subscribe('account', onAccount);
-    
+
     // Get latest data immediately
     const latestTrades = dataStream.getLatest('trades');
     if (latestTrades) onStatus(latestTrades);
-    
+
     const latestAccount = dataStream.getLatest('account');
     if (latestAccount) onAccount(latestAccount);
-    
+
     return () => {
-      try { unsubTrades(); } catch {}
-      try { unsubAccount(); } catch {}
+      try { unsubTrades(); } catch { }
+      try { unsubAccount(); } catch { }
     };
   }, [activeNetwork]);
-  
+
   // CRITICAL: Use the currentPnL from snapshot (matches parent box exactly)
   // The snapshot.currentPnL is calculated in TradesStrip using the same logic as the parent box
   const calculatedCurrentPnL = useMemo(() => {
@@ -493,7 +513,7 @@ const RealTimePnLView = ({ details }) => {
     if (details?.snapshot?.currentPnL !== undefined && details?.snapshot?.currentPnL !== null) {
       return Number(details.snapshot.currentPnL) || 0;
     }
-    
+
     // Priority 2: Calculate from snapshot positions (same as parent box)
     if (details?.snapshot?.active && Array.isArray(details.snapshot.active) && details.snapshot.active.length > 0) {
       const active = details.snapshot.active;
@@ -503,7 +523,7 @@ const RealTimePnLView = ({ details }) => {
         return sum + (Number.isFinite(pnl) ? pnl : 0);
       }, 0);
     }
-    
+
     // Priority 3: Calculate from positions array in snapshot
     if (details?.snapshot?.positions && Array.isArray(details.snapshot.positions) && details.snapshot.positions.length > 0) {
       return details.snapshot.positions.reduce((sum, pos) => {
@@ -511,21 +531,21 @@ const RealTimePnLView = ({ details }) => {
         return sum + (Number.isFinite(pnl) ? pnl : 0);
       }, 0);
     }
-    
+
     // Fallback: Use cached value from server
     return currentData.currentPnL || 0;
   }, [details?.snapshot, currentData.currentPnL]);
-  
+
   // Get the value to display (same as dashboard)
   const displayValue = useMemo(() => {
     return finalIs24hPnL ? currentData.profit24h : calculatedCurrentPnL;
   }, [finalIs24hPnL, currentData.profit24h, calculatedCurrentPnL]);
-  
+
   // Get color based on value (same logic as dashboard)
   const getPnLColor = (value) => {
     return (value || 0) >= 0 ? 'text-green-400' : 'text-red-400';
   };
-  
+
   const formatCurrency = (value) => {
     const num = Number(value || 0);
     return new Intl.NumberFormat('en-US', {
@@ -535,7 +555,7 @@ const RealTimePnLView = ({ details }) => {
       maximumFractionDigits: 2,
     }).format(num);
   };
-  
+
   const borderColor = displayValue >= 0 ? 'border-green-400 bg-green-400/10' : 'border-red-400 bg-red-400/10';
   const textColor = getPnLColor(displayValue);
   const title = finalIs24hPnL ? '24H P&L' : 'CURRENT P&L';
@@ -554,101 +574,170 @@ const RealTimePnLView = ({ details }) => {
     // Fallback to dataStream
     return currentData.activePositions || [];
   }, [details, currentData.activePositions]);
-  
-        return (
-          <div className="flex flex-col h-full overflow-hidden justify-center items-center">
-            <div className="text-sm md:text-lg font-bold text-hacker-green mb-4 md:mb-8">{title}</div>
-            
-            {/* Single box showing exact dashboard value */}
-            <div className={`p-4 md:p-8 border-2 rounded ${borderColor} w-full max-w-2xl`}>
-              <div className="flex items-center justify-center" style={{ minHeight: '150px' }}>
-                <TickerNumber 
-                  value={displayValue}
-                  formatFn={formatCurrency}
-                  className={`font-hacker text-3xl md:text-6xl lg:text-7xl font-bold edgy-numbers ${textColor}`}
-                  color={textColor}
-                />
-              </div>
-            </div>
 
-            {!finalIs24hPnL && (
-              <div className="w-full max-w-3xl mt-6 md:mt-8">
-                <div className="text-xs md:text-sm text-hacker-green/70 uppercase tracking-wider mb-3">
-                  Active Positions
-                </div>
-                <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                  {positionList.length === 0 && (
-                    <div className="p-3 border border-hacker-green/40 rounded text-xs md:text-sm text-hacker-green/60">
-                      No active positions at the moment.
-                    </div>
-                  )}
-                  {positionList.map((pos, idx) => {
-                    const symbol = pos.symbol || 'UNKNOWN';
-                    const side = (pos.side || (Number(pos.positionAmt || pos.quantity || 0) >= 0 ? 'LONG' : 'SHORT')).toUpperCase();
-                    const pnlValue = Number(pos.pnl || pos.unrealizedPnl || pos.up || 0);
-                    const entry = Number(pos.entryPrice || 0);
-                    const mark = Number(pos.currentPrice || pos.markPrice || entry);
-                    const quantity = Number(pos.quantity || pos.positionAmt || 0);
-                    const leverage = Number(pos.leverage || pos.l || 1);
-                    const stopLoss = pos.stopLoss || pos.stopLossPercent || null;
-                    const takeProfit = pos.takeProfit || pos.takeProfitPercent || null;
-                    const hasPositionHelper = pos.hasPositionHelper;
-                    const positionHelperActive = pos.positionHelperActive;
-                    const isProfit = pnlValue >= 0;
-                    return (
-                      <div
-                        key={`${symbol}-${idx}`}
-                        className={`p-3 md:p-4 border-2 rounded bg-black/20 backdrop-blur-sm transition-colors ${isProfit ? 'border-green-400/60' : 'border-red-400/60'}`}
-                      >
-                        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-sm md:text-base text-hacker-green font-bold">{symbol}</span>
-                            <span className={`px-2 py-1 text-2xs md:text-xs rounded ${side === 'LONG' ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300'}`}>
-                              {side}
-                            </span>
-                            {hasPositionHelper && (
-                              <span className="px-2 py-1 text-2xs rounded border border-green-500/60 bg-green-500/10 text-green-300">
-                                🛡 Helper {positionHelperActive ? 'Active' : 'Inactive'}
-                              </span>
-                            )}
-                          </div>
-                          <TickerNumber
-                            value={pnlValue}
-                            formatFn={formatCurrency}
-                            className={`font-hacker text-base md:text-xl ${isProfit ? 'text-green-400' : 'text-red-400'}`}
-                            color={isProfit ? 'text-green-400' : 'text-red-400'}
-                          />
-                        </div>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-3 text-2xs md:text-xs text-hacker-green/60 font-mono">
-                          <div>Qty: {quantity.toFixed(4)}</div>
-                          <div>Entry: ${entry.toFixed(4)}</div>
-                          <div>Mark: ${mark.toFixed(4)}</div>
-                          <div>Lev: {leverage}x</div>
-                        </div>
-                        {(stopLoss || takeProfit) && (
-                          <div className="grid grid-cols-2 gap-2 mt-2 text-2xs md:text-xs text-hacker-green/60 font-mono border-t border-hacker-green/30 pt-2">
-                            {stopLoss && (
-                              <div className="text-red-400">
-                                SL: {((stopLoss || 0) * 100).toFixed(2)}%
-                                {pos.stopLossPrice && <div className="text-gray-500">${Number(pos.stopLossPrice).toFixed(4)}</div>}
-                              </div>
-                            )}
-                            {takeProfit && (
-                              <div className="text-green-400">
-                                TP: {((takeProfit || 0) * 100).toFixed(2)}%
-                                {pos.takeProfitPrice && <div className="text-gray-500">${Number(pos.takeProfitPrice).toFixed(4)}</div>}
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+  // CRITICAL: Extract trade list for 24h PnL view
+  const tradeList = useMemo(() => {
+    if (!finalIs24hPnL) return [];
+
+    // Priority: details snapshot > details data
+    if (details?.snapshot?.trades && Array.isArray(details.snapshot.trades)) {
+      return details.snapshot.trades;
+    }
+    if (details?.data?.trades && Array.isArray(details.data.trades)) {
+      return details.data.trades;
+    }
+    if (details?.data?.history && Array.isArray(details.data.history)) {
+      return details.data.history;
+    }
+    // Also check top-level trades (direct API response)
+    if (details?.trades && Array.isArray(details.trades)) {
+      return details.trades;
+    }
+
+    return [];
+  }, [details, finalIs24hPnL]);
+
+  return (
+    <div className="flex flex-col h-full overflow-hidden justify-center items-center">
+      <div className="text-sm md:text-lg font-bold text-hacker-green mb-4 md:mb-8">{title}</div>
+
+      {/* Single box showing exact dashboard value */}
+      <div className={`p-4 md:p-8 border-2 rounded ${borderColor} w-full max-w-2xl`}>
+        <div className="flex items-center justify-center" style={{ minHeight: '150px' }}>
+          <TickerNumber
+            value={displayValue}
+            formatFn={formatCurrency}
+            className={`font-hacker text-3xl md:text-6xl lg:text-7xl font-bold edgy-numbers ${textColor}`}
+            color={textColor}
+          />
+        </div>
+      </div>
+
+      {/* Display list based on view type */}
+      {!finalIs24hPnL ? (
+        <div className="w-full max-w-3xl mt-6 md:mt-8">
+          <div className="text-xs md:text-sm text-hacker-green/70 uppercase tracking-wider mb-3">
+            Active Positions
+          </div>
+          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+            {positionList.length === 0 && (
+              <div className="p-3 border border-hacker-green/40 rounded text-xs md:text-sm text-hacker-green/60">
+                No active positions at the moment.
               </div>
             )}
+            {positionList.map((pos, idx) => {
+              const symbol = pos.symbol || 'UNKNOWN';
+              const side = (pos.side || (Number(pos.positionAmt || pos.quantity || 0) >= 0 ? 'LONG' : 'SHORT')).toUpperCase();
+              const pnlValue = Number(pos.pnl || pos.unrealizedPnl || pos.up || 0);
+              const entry = Number(pos.entryPrice || 0);
+              const mark = Number(pos.currentPrice || pos.markPrice || entry);
+              const quantity = Number(pos.quantity || pos.positionAmt || 0);
+              const leverage = Number(pos.leverage || pos.l || 1);
+              const stopLoss = pos.stopLoss || pos.stopLossPercent || null;
+              const takeProfit = pos.takeProfit || pos.takeProfitPercent || null;
+              const hasPositionHelper = pos.hasPositionHelper;
+              const positionHelperActive = pos.positionHelperActive;
+              const isProfit = pnlValue >= 0;
+              return (
+                <div
+                  key={`${symbol}-${idx}`}
+                  className={`p-3 md:p-4 border-2 rounded bg-black/20 backdrop-blur-sm transition-colors ${isProfit ? 'border-green-400/60' : 'border-red-400/60'}`}
+                >
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-sm md:text-base text-hacker-green font-bold">{symbol}</span>
+                      <span className={`px-2 py-1 text-2xs md:text-xs rounded ${side === 'LONG' ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300'}`}>
+                        {side}
+                      </span>
+                      {hasPositionHelper && (
+                        <span className="px-2 py-1 text-2xs rounded border border-green-500/60 bg-green-500/10 text-green-300">
+                          🛡 Helper {positionHelperActive ? 'Active' : 'Inactive'}
+                        </span>
+                      )}
+                    </div>
+                    <TickerNumber
+                      value={pnlValue}
+                      formatFn={formatCurrency}
+                      className={`font-hacker text-base md:text-xl ${isProfit ? 'text-green-400' : 'text-red-400'}`}
+                      color={isProfit ? 'text-green-400' : 'text-red-400'}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-3 text-2xs md:text-xs text-hacker-green/60 font-mono">
+                    <div>Qty: {quantity.toFixed(4)}</div>
+                    <div>Entry: ${entry.toFixed(4)}</div>
+                    <div>Mark: ${mark.toFixed(4)}</div>
+                    <div>Lev: {leverage}x</div>
+                  </div>
+                  {(stopLoss || takeProfit) && (
+                    <div className="grid grid-cols-2 gap-2 mt-2 text-2xs md:text-xs text-hacker-green/60 font-mono border-t border-hacker-green/30 pt-2">
+                      {stopLoss && (
+                        <div className="text-red-400">
+                          SL: {((stopLoss || 0) * 100).toFixed(2)}%
+                          {pos.stopLossPrice && <div className="text-gray-500">${Number(pos.stopLossPrice).toFixed(4)}</div>}
+                        </div>
+                      )}
+                      {takeProfit && (
+                        <div className="text-green-400">
+                          TP: {((takeProfit || 0) * 100).toFixed(2)}%
+                          {pos.takeProfitPrice && <div className="text-gray-500">${Number(pos.takeProfitPrice).toFixed(4)}</div>}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
-        );
+        </div>
+      ) : (
+        <div className="w-full max-w-3xl mt-6 md:mt-8">
+          <div className="text-xs md:text-sm text-hacker-green/70 uppercase tracking-wider mb-3">
+            Trades (Past 24H)
+          </div>
+          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+            {tradeList.length === 0 && (
+              <div className="p-3 border border-hacker-green/40 rounded text-xs md:text-sm text-hacker-green/60">
+                No trades found in the past 24 hours.
+              </div>
+            )}
+            {tradeList.map((trade, idx) => {
+              const symbol = trade.symbol || 'UNKNOWN';
+              const side = (trade.side || 'UNKNOWN').toUpperCase();
+              const pnlValue = Number(trade.realizedPnl || trade.pnl || 0);
+              const isProfit = pnlValue >= 0;
+              const time = new Date(trade.timestamp || trade.time || Date.now()).toLocaleString();
+
+              return (
+                <div
+                  key={`${symbol}-${idx}`}
+                  className={`p-3 md:p-4 border-2 rounded bg-black/20 backdrop-blur-sm transition-colors ${isProfit ? 'border-green-400/60' : 'border-red-400/60'}`}
+                >
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-sm md:text-base text-hacker-green font-bold">{symbol}</span>
+                      <span className={`px-2 py-1 text-2xs md:text-xs rounded ${side === 'LONG' || side === 'BUY' ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300'}`}>
+                        {side}
+                      </span>
+                    </div>
+                    <TickerNumber
+                      value={pnlValue}
+                      formatFn={formatCurrency}
+                      className={`font-hacker text-base md:text-xl ${isProfit ? 'text-green-400' : 'text-red-400'}`}
+                      color={isProfit ? 'text-green-400' : 'text-red-400'}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 mt-2 text-2xs md:text-xs text-hacker-green/60 font-mono border-t border-hacker-green/30 pt-2">
+                    <div>Time: {time}</div>
+                    <div>Price: {formatCurrency(trade.price || trade.entryPrice || 0)}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 };
 
 // Emergency Close Button Component - Uses multiple strategies to force close stuck positions
@@ -678,20 +767,20 @@ const EmergencyCloseButton = () => {
 
       const data = await response.json();
       setResult(data);
-      
+
       if (data.success !== false) {
         const successMsg = `✅ Emergency close executed!\n\n` +
           `📊 Results:\n` +
           `   • Total positions: ${data.total}\n` +
           `   • Successfully closed: ${data.closed}\n` +
           `   • Failed: ${data.errors?.length || 0}\n\n` +
-          (data.details && data.details.length > 0 
+          (data.details && data.details.length > 0
             ? `Details:\n${data.details.map(d => `   • ${d.symbol}: ${d.verified ? '✅ Verified' : '⚠️ Unverified'} (${d.method || 'unknown'})`).join('\n')}\n\n`
             : '') +
           (data.errors && data.errors.length > 0
             ? `Errors:\n${data.errors.map(e => `   • ${e.symbol}: ${e.error}`).join('\n')}`
             : 'All positions closed successfully!');
-        
+
         alert(successMsg);
         // Refresh to update positions
         setTimeout(() => window.location.reload(), 1000);
@@ -715,8 +804,8 @@ const EmergencyCloseButton = () => {
         className={`
           px-4 md:px-6 py-2 md:py-3 rounded-lg font-bold text-sm md:text-lg
           transition-all duration-200 w-full md:w-auto
-          ${isClosing 
-            ? 'bg-gray-600 text-gray-400 cursor-not-allowed' 
+          ${isClosing
+            ? 'bg-gray-600 text-gray-400 cursor-not-allowed'
             : 'bg-red-600 hover:bg-red-700 text-white hover:shadow-lg hover:shadow-red-500/50'
           }
           border-2 border-red-500
@@ -728,7 +817,7 @@ const EmergencyCloseButton = () => {
       </button>
       {result && (
         <div className={`mt-2 text-xs ${result.success ? 'text-green-400' : 'text-red-400'}`}>
-          {result.success 
+          {result.success
             ? `✅ Closed ${result.closed}/${result.total} positions`
             : `❌ Failed: ${result.error || 'Unknown error'}`
           }
@@ -738,17 +827,111 @@ const EmergencyCloseButton = () => {
   );
 };
 
+const MarketEventsDetails = ({ data }) => {
+  const { events, riskScore, riskLevel } = data || {};
+  const score = Number(riskScore || 0);
+
+  return (
+    <div className="h-full overflow-auto p-4 space-y-4">
+      <div className="text-hacker-green font-hacker text-xl mb-4">📅 Market Events & Sentiment</div>
+
+      {/* Risk Score */}
+      <div className="border-2 border-hacker-green rounded p-4 bg-black/50">
+        <h3 className="text-hacker-green font-bold mb-3">Market Risk Level</h3>
+        <div className="flex items-center space-x-6">
+          <div className={`text-4xl font-bold ${score >= 0.8 ? 'text-red-400' : score >= 0.5 ? 'text-yellow-400' : 'text-green-400'
+            }`}>
+            {riskLevel || (score >= 0.8 ? 'HIGH' : score >= 0.5 ? 'MEDIUM' : 'LOW')}
+          </div>
+          <div className="flex-1">
+            <div className="text-hacker-green/70 text-sm mb-1">Risk Score: {(score * 100).toFixed(0)}/100</div>
+            <div className="w-full bg-gray-700 h-2 rounded-full overflow-hidden">
+              <div
+                className={`h-full ${score >= 0.8 ? 'bg-red-400' : score >= 0.5 ? 'bg-yellow-400' : 'bg-green-400'}`}
+                style={{ width: `${score * 100}%` }}
+              />
+            </div>
+          </div>
+        </div>
+        <div className="mt-4 text-hacker-green/80 text-sm">
+          Based on {events?.length || 0} recent high-impact economic events and news sentiment.
+        </div>
+      </div>
+
+      {/* Events List */}
+      <div className="border-2 border-hacker-green rounded p-4 bg-black/50">
+        <h3 className="text-hacker-green font-bold mb-3">Recent High-Impact Events</h3>
+        {(!events || events.length === 0) ? (
+          <div className="text-gray-500 italic">No significant events detected recently.</div>
+        ) : (
+          <div className="space-y-3">
+            {events.map((event, idx) => (
+              <div key={idx} className="border border-gray-700 rounded p-3 hover:bg-white/5 transition-colors">
+                <div className="flex justify-between items-start">
+                  <div className="font-bold text-hacker-green">{event.title}</div>
+                  <div className="text-xs text-gray-400 whitespace-nowrap">
+                    {new Date(event.date).toLocaleString()}
+                  </div>
+                </div>
+                <div className="flex justify-between items-center mt-2">
+                  <span className={`text-xs px-2 py-0.5 rounded ${(event.impact || '').toLowerCase() === 'high' ? 'bg-red-900/50 text-red-300' : 'bg-gray-800 text-gray-300'
+                    }`}>
+                    {event.impact || 'Unknown'} Impact
+                  </span>
+                  <span className="text-xs text-blue-300">{event.source || 'News'}</span>
+                </div>
+                {event.url && (
+                  <a href={event.url} target="_blank" rel="noopener noreferrer" className="text-xs text-cyan-400 hover:underline mt-1 block truncate">
+                    Read Source
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 const DetailsPanel = ({ details, lastRequestType }) => {
   const [selectedTrade, setSelectedTrade] = useState(null);
-  
-  // #region agent log
-  React.useEffect(() => {
-    if (details?.type) {
-      fetch('http://localhost:7243/ingest/bec908fb-6ae0-4b85-9674-c2eeec48df17',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'DetailsPanel.jsx:742',message:'DetailsPanel received details',data:{type:details.type,hasData:!!details.data,hasSnapshot:!!details.snapshot},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'F'})}).catch(()=>{});
-    }
-  }, [details]);
-  // #endregion
-  
+
+  // CRITICAL: Fetch RL status and active positions in real-time (only when rl-manager is active)
+  const isRLManager = details?.type === 'rl-manager';
+  const { data: rlStatusData, isLoading: rlLoading } = useQuery({
+    queryKey: ['rl-status-details'],
+    queryFn: async () => {
+      const response = await fetch('/api/rl/status');
+      if (!response.ok) {
+        if (response.status === 404 || response.status === 503) {
+          return null; // Service not running or stale data
+        }
+        throw new Error(`Failed to fetch RL status: ${response.status}`);
+      }
+      const result = await response.json();
+      return result.success ? result.data : null;
+    },
+    enabled: isRLManager, // Only fetch when RL manager panel is active
+    refetchInterval: isRLManager ? 5000 : false, // Refresh every 5 seconds when active
+    staleTime: 2000,
+    retry: 1,
+  });
+
+  // CRITICAL: Fetch active positions count from real-time endpoint
+  const { data: activeTradesData } = useQuery({
+    queryKey: ['active-trades-for-rl'],
+    queryFn: async () => {
+      const response = await fetch('/api/details/active-trades');
+      if (!response.ok) return { active: [] };
+      const result = await response.json();
+      return result.data || { active: [] };
+    },
+    enabled: isRLManager, // Only fetch when RL manager panel is active
+    refetchInterval: isRLManager ? 5000 : false,
+    staleTime: 2000,
+  });
+
   const renderDetails = () => {
     switch (details?.type) {
       case 'dashboard':
@@ -760,7 +943,10 @@ const DetailsPanel = ({ details, lastRequestType }) => {
             </div>
           </div>
         );
-      
+
+      case 'market-events':
+        return <MarketEventsDetails data={details.data} />;
+
       case 'show-logs':
         // Use enhanced logs viewer with Redis integration
         return <EnhancedLogsViewer />;
@@ -778,13 +964,13 @@ const DetailsPanel = ({ details, lastRequestType }) => {
           const amountInTradeNotional = Number(snapshot.amountInTradeNotional || 0);
           const available = Number(snapshot.availableBalance || (totalBalance - amountInTrade));
           const activePositionsCount = Number(snapshot.activePositionsCount || 0);
-          
+
           // CRITICAL: Use details from unified endpoint if available
           const balance24hAgo = Number(snapshot.balance24hAgo || (totalBalance - (snapshot.profit24h || 0)) || 0);
           const balanceChange24h = Number(snapshot.balanceChange24h || snapshot.profit24h || 0);
           const balanceChangePercent24h = Number(snapshot.balanceChangePercent24h || (balance24hAgo > 0 ? (balanceChange24h / balance24hAgo) * 100 : 0));
           const isBalanceIncrease = balanceChange24h >= 0;
-          
+
           return (
             <div>
               <div className="space-y-3 mb-4">
@@ -849,7 +1035,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="text-sm text-gray-300">Share</span>
-                        <span className="text-base font-mono text-hacker-green">{(a.percentage||0).toFixed(1)}%</span>
+                        <span className="text-base font-mono text-hacker-green">{(a.percentage || 0).toFixed(1)}%</span>
                       </div>
                     </div>
                   ))}
@@ -860,8 +1046,9 @@ const DetailsPanel = ({ details, lastRequestType }) => {
         })();
 
       case 'active-trades-details':
-        // CRITICAL: Use enriched data from snapshot if available, otherwise use data
-        const activeTrades = details?.snapshot?.active || details?.snapshot?.positions || details?.data?.active || [];
+        // CRITICAL: Prioritize socket data (details.data.active) which has TP/SL prices from backend
+        // Only fall back to snapshot if socket data is not available
+        const activeTrades = details?.data?.active || details?.snapshot?.active || details?.snapshot?.positions || [];
         return (
           <div className="space-y-3">
             <div className="mb-3 md:mb-4 p-2 md:p-3 border-2 border-hacker-green rounded bg-black/50">
@@ -875,238 +1062,12 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                 )}
               </div>
             </div>
-            {activeTrades.map((t, i) => {
-              const ActiveTradeCard = ({ trade }) => {
-                const [closing, setClosing] = useState(false);
-                const [attachingHelper, setAttachingHelper] = useState(false);
-                
-                // Use position helper data from backend (already enriched)
-                const hasPositionHelper = trade.hasPositionHelper !== undefined ? trade.hasPositionHelper : null;
-                const positionHelperActive = trade.positionHelperActive;
-                const positionHelperObserving = trade.positionHelperObserving;
-                
-                const handleClosePosition = async () => {
-                  if (!confirm(`Are you sure you want to close ${trade.symbol}?`)) return;
-                  
-                  setClosing(true);
-                  try {
-                    const response = await fetch(`/api/trading/close-position/${trade.symbol}`, {
-                      method: 'POST'
-                    });
-                    const result = await response.json();
-                    if (result.success) {
-                      alert(`Position ${trade.symbol} closed successfully`);
-                      window.location.reload(); // Refresh to update positions
-                    } else {
-                      alert(`Failed to close position: ${result.message || 'Unknown error'}`);
-                    }
-                  } catch (error) {
-                    alert(`Error closing position: ${error.message}`);
-                  } finally {
-                    setClosing(false);
-                  }
-                };
-                
-                const validationMethod = trade.validationMethod || 'N/A';
-                const helperAttached = trade.hasPositionHelper === true || trade.hasPositionHelper === 'true';
-                const stopLoss = trade.stopLoss || trade.stopLossPercent || trade.positionHelperStopLoss || null;
-                const takeProfit = trade.takeProfit || trade.takeProfitPercent || trade.positionHelperTakeProfit || null;
-                const entryPrice = Number(trade.entryPrice || 0);
-                const currentPrice = Number(trade.currentPrice || trade.markPrice || trade.mp || trade.entryPrice || 0);
-                // CRITICAL: Use backend-calculated PnL and percentage (from PositionStateManager)
-                const pnl = Number(trade.pnl || trade.unrealizedPnl || trade.up || 0);
-                const pnlPercent = Number(trade.pnlPercent || 0); // Backend-calculated percentage
-                
-                // Calculate stop loss and take profit prices
-                const stopLossPrice = stopLoss && entryPrice > 0 
-                  ? (trade.side === 'LONG' 
-                      ? entryPrice * (1 - stopLoss) 
-                      : entryPrice * (1 + stopLoss))
-                  : null;
-                const takeProfitPrice = takeProfit && entryPrice > 0
-                  ? (trade.side === 'LONG'
-                      ? entryPrice * (1 + takeProfit)
-                      : entryPrice * (1 - takeProfit))
-                  : null;
-                
-                return (
-                  <div className="p-3 md:p-4 border-2 border-hacker-green rounded bg-black/30 hover:bg-black/50 transition-colors">
-                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 mb-2 md:mb-3">
-                      <div className="flex items-center gap-2">
-                        <span className="text-base md:text-lg font-bold text-hacker-green">{trade.symbol || 'UNKNOWN'}</span>
-                        {validationMethod !== 'N/A' && (
-                          <span className={`px-2 py-1 rounded text-xs font-bold ${validationMethod === 'A' || validationMethod === 'method_a' ? 'bg-blue-500/20 text-blue-400' : 'bg-purple-500/20 text-purple-400'}`}>
-                            Method {validationMethod === 'A' || validationMethod === 'method_a' ? 'A' : 'B'}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className={`px-2 md:px-3 py-1 rounded text-xs md:text-sm font-bold ${trade.side === 'LONG' ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
-                          {trade.side || 'N/A'}
-                        </span>
-                        <button
-                          onClick={handleClosePosition}
-                          disabled={closing}
-                          className={`px-3 py-1 rounded text-xs md:text-sm font-bold transition-colors ${
-                            closing 
-                              ? 'bg-gray-500/20 text-gray-400 cursor-not-allowed' 
-                              : 'bg-red-500/20 text-red-400 hover:bg-red-500/30'
-                          }`}
-                        >
-                          {closing ? 'Closing...' : 'Close Position'}
-                        </button>
-                      </div>
-                    </div>
-                    
-                    {helperAttached && (
-                      <div className="mb-2 inline-flex items-center gap-2 px-2 py-1 rounded border border-green-500/60 bg-green-500/10 text-xs font-bold text-green-300">
-                        <span>🛡 Position Helper: Active</span>
-                        {trade.positionHelperObserving && <span className="text-yellow-300">(Observing)</span>}
-                      </div>
-                    )}
-                    
-                    {/* CRITICAL: Display PnL and Percentage prominently (backend-calculated) */}
-                    <div className="mb-3 p-2 md:p-3 border-2 rounded bg-black/40">
-                      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
-                        <div className="flex flex-col">
-                          <span className="text-xs md:text-sm text-gray-300 mb-1">Unrealized P&L</span>
-                          <span className={`text-lg md:text-2xl font-bold font-mono ${pnl >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                            ${pnl.toFixed(2)}
-                          </span>
-                        </div>
-                        <div className="flex flex-col items-end">
-                          <span className="text-xs md:text-sm text-gray-300 mb-1">P&L Percentage</span>
-                          <span className={`text-lg md:text-2xl font-bold font-mono ${pnlPercent >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                            {pnlPercent >= 0 ? '+' : ''}{pnlPercent.toFixed(2)}%
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 text-sm md:text-base">
-                      <div className="flex flex-col">
-                        <span className="text-xs md:text-sm text-gray-300 mb-1 md:mb-2">Quantity</span>
-                        <span className="text-base md:text-lg font-mono text-hacker-green">{Number(trade.quantity || 0).toFixed(4)}</span>
-                      </div>
-                      <div className="flex flex-col">
-                        <span className="text-xs md:text-sm text-gray-300 mb-1 md:mb-2">Entry Price</span>
-                        <span className="text-base md:text-lg font-mono text-yellow-400">${entryPrice.toFixed(4)}</span>
-                      </div>
-                      <div className="flex flex-col">
-                        <span className="text-xs md:text-sm text-gray-300 mb-1 md:mb-2">Current/Mark Price</span>
-                        <span className="text-base md:text-lg font-mono text-green-400">${currentPrice.toFixed(4)}</span>
-                      </div>
-                      <div className="flex flex-col">
-                        <span className="text-xs md:text-sm text-gray-300 mb-1 md:mb-2">Leverage</span>
-                        <span className="text-base md:text-lg font-mono text-hacker-green">
-                          {(() => {
-                            // CRITICAL: Get leverage directly from trade data (from PositionStateManager)
-                            // PositionStateManager gets it from Binance WebSocket (leverage or l field)
-                            let lev = Number(trade.leverage || trade.l || 0);
-                            
-                            // If leverage is missing or invalid, calculate from notional and margin
-                            if (!lev || lev <= 0 || lev > 125) {
-                              const notional = Number(trade.notional || (trade.quantity * trade.entryPrice) || 0);
-                              const margin = Number(trade.initialMargin || trade.margin || 0);
-                              if (notional > 0 && margin > 0) {
-                                const calculatedLev = notional / margin;
-                                if (calculatedLev > 0 && calculatedLev <= 125) {
-                                  lev = calculatedLev;
-                                }
-                              }
-                            }
-                            
-                            // Default to 1x if still invalid
-                            if (!lev || lev <= 0 || lev > 125) {
-                              lev = 1;
-                            }
-                            
-                            return lev.toFixed(1) + 'x';
-                          })()}
-                        </span>
-                      </div>
-                      
-                      {/* Margin (Actual Capital Used) */}
-                      <div className="flex flex-col">
-                        <span className="text-xs md:text-sm text-gray-300 mb-1 md:mb-2">Margin (Capital)</span>
-                        <span className="text-base md:text-lg font-mono text-yellow-400">
-                          ${(() => {
-                            // CRITICAL: Get margin from trade data, with fallback calculation
-                            const margin = Number(trade.initialMargin || trade.margin || 0);
-                            if (margin > 0) {
-                              return margin.toFixed(2);
-                            }
-                            // Fallback: calculate from notional and leverage
-                            const notional = Number(trade.notional || (trade.quantity * trade.entryPrice) || 0);
-                            const leverage = Number(trade.leverage || trade.l || 1);
-                            if (notional > 0 && leverage > 0) {
-                              const calculatedMargin = notional / leverage;
-                              return calculatedMargin.toFixed(2);
-                            }
-                            return '0.00';
-                          })()}
-                        </span>
-                      </div>
-                      
-                      {/* Notional Value (Leveraged Amount) */}
-                      {trade.notional && (
-                        <div className="flex flex-col">
-                          <span className="text-xs md:text-sm text-gray-300 mb-1 md:mb-2">Notional (Position Size)</span>
-                          <span className="text-base md:text-lg font-mono text-blue-400">${Number(trade.notional || 0).toFixed(2)}</span>
-                        </div>
-                      )}
-                      
-                      {/* Stop Loss */}
-                      <div className="flex flex-col">
-                        <span className="text-xs md:text-sm text-gray-300 mb-1 md:mb-2">Stop Loss</span>
-                        {stopLoss || trade.stopLoss ? (
-                          <div>
-                            <span className="text-base md:text-lg font-mono text-red-400">
-                              {((stopLoss || trade.stopLoss || 0) * 100).toFixed(2)}%
-                            </span>
-                            {(stopLossPrice || trade.stopLossPrice) && (
-                              <div className="text-xs text-gray-500 mt-1">
-                                ${(stopLossPrice || trade.stopLossPrice || 0).toFixed(4)}
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-base md:text-lg font-mono text-gray-500">N/A</span>
-                        )}
-                      </div>
-                      
-                      {/* Take Profit */}
-                      <div className="flex flex-col">
-                        <span className="text-xs md:text-sm text-gray-300 mb-1 md:mb-2">Take Profit</span>
-                        {takeProfit || trade.takeProfit ? (
-                          <div>
-                            <span className="text-base md:text-lg font-mono text-green-400">
-                              {((takeProfit || trade.takeProfit || 0) * 100).toFixed(2)}%
-                            </span>
-                            {(takeProfitPrice || trade.takeProfitPrice) && (
-                              <div className="text-xs text-gray-500 mt-1">
-                                ${(takeProfitPrice || trade.takeProfitPrice || 0).toFixed(4)}
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-base md:text-lg font-mono text-gray-500">N/A</span>
-                        )}
-                      </div>
-                      <div className="flex flex-col col-span-1 md:col-span-2 pt-2 md:pt-3 border-t border-hacker-green">
-                        <span className="text-xs md:text-sm text-gray-300 mb-1 md:mb-2">Unrealized P&L</span>
-                        <span className={`text-lg md:text-2xl font-bold font-mono ${(Number(trade.pnl)||0)>=0?'text-green-400':'text-red-400'}`}>
-                          ${Number(trade.pnl || 0).toFixed(2)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              };
-              
-              return <ActiveTradeCard key={i} trade={t} />;
-            })}
-            {(!details.data?.active || details.data.active.length===0) && (
+            <div className="space-y-1.5">
+              {activeTrades.map((t, i) => (
+                <ActiveTradeCard key={i} trade={t} />
+              ))}
+            </div>
+            {(!details.data?.active || details.data.active.length === 0) && (
               <div className="text-center p-4 border border-hacker-green rounded opacity-75">
                 No active positions
               </div>
@@ -1127,15 +1088,15 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                 const snapshot = details.snapshot || details.data?.snapshot || details.data || {};
                 const activePositions = snapshot.positions || details.data?.active || [];
                 const rows = activePositions.map((t) => {
-                  const entry = Number(t.entryPrice||0);
-                  const qty = Number(t.quantity||0);
-                  const lev = Number(t.leverage||1);
+                  const entry = Number(t.entryPrice || 0);
+                  const qty = Number(t.quantity || 0);
+                  const lev = Number(t.leverage || 1);
                   const notional = entry * qty;
                   const margin = lev > 0 ? notional / lev : notional;
                   return { ...t, margin, notional };
                 });
-                const totalMargin = rows.reduce((s,r)=> s + (r.margin||0), 0);
-                const totalNotional = rows.reduce((s,r)=> s + (r.notional||0), 0);
+                const totalMargin = rows.reduce((s, r) => s + (r.margin || 0), 0);
+                const totalNotional = rows.reduce((s, r) => s + (r.notional || 0), 0);
                 return (
                   <div>
                     <div className="mb-2">Totals: Margin ${totalMargin.toFixed(2)} • Notional ${totalNotional.toFixed(2)}</div>
@@ -1152,7 +1113,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                         </div>
                       </div>
                     ))}
-                    {rows.length===0 && 'No positions open'}
+                    {rows.length === 0 && 'No positions open'}
                   </div>
                 );
               })()}
@@ -1162,19 +1123,11 @@ const DetailsPanel = ({ details, lastRequestType }) => {
 
       case 'pnl24h-details':
       case 'pnl24h-request': {
-        // #region agent log
-        fetch('http://localhost:7243/ingest/bec908fb-6ae0-4b85-9674-c2eeec48df17',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'DetailsPanel.jsx:1158',message:'pnl24h-request case entered',data:{type:details.type,hasData:!!details.data,hasSnapshot:!!details.snapshot,dataKeys:details.data?Object.keys(details.data):[],snapshotKeys:details.snapshot?Object.keys(details.snapshot):[]},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'F'})}).catch(()=>{});
-        // #endregion
-        
         // Support both data and snapshot structures for backward compatibility
         const tradeData = details.data || details.snapshot || {};
         const trades = Array.isArray(tradeData.trades) ? tradeData.trades : [];
         const totalPnL = tradeData.pnl ?? tradeData.profit24h ?? trades.reduce((sum, t) => sum + (Number(t.realizedPnl ?? t.pnl ?? 0)), 0);
-        
-        // #region agent log
-        fetch('http://localhost:7243/ingest/bec908fb-6ae0-4b85-9674-c2eeec48df17',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'DetailsPanel.jsx:1165',message:'pnl24h data processed',data:{tradesCount:trades.length,totalPnL,tradeDataKeys:Object.keys(tradeData),firstTrade:trades[0]?.symbol||'none',period:tradeData.period},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'F'})}).catch(()=>{});
-        // #endregion
-        
+
         // Enhanced console logging for browser debugging
         console.log('📊 24H P&L Details Panel:', {
           type: details.type,
@@ -1188,7 +1141,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
           tradeDataKeys: Object.keys(tradeData),
           sampleTrade: trades[0] || null
         });
-        
+
         if (trades.length === 0) {
           console.warn('⚠️ No trades found in 24H P&L:', {
             tradeData,
@@ -1197,7 +1150,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
             tradesValue: tradeData.trades
           });
         }
-        
+
         // Handler to show trade details when clicked
         const handleTradeClick = (trade) => {
           setSelectedTrade(trade);
@@ -1213,7 +1166,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
             }
           }));
         };
-        
+
         return (
           <div className="flex flex-col h-full">
             <div className="mb-4 md:mb-6 p-3 md:p-4 border-2 border-hacker-green rounded bg-black/40">
@@ -1250,7 +1203,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                     No closed trades found in the last 24 hours.
                   </div>
                   <div className="text-hacker-green/50 text-xs md:text-sm">
-                    {tradeData.fetchError 
+                    {tradeData.fetchError
                       ? 'Could not fetch trades from API. Check console for details.'
                       : 'Closed trades will appear here once positions are closed.'}
                   </div>
@@ -1262,7 +1215,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                 const isProfit = pnlValue >= 0;
                 const timestamp = Number(trade.timestamp || trade.closeTime || trade.time || Date.now());
                 const formattedTime = new Date(timestamp).toLocaleString();
-                
+
                 // Get close reason with friendly labels
                 const closeReason = trade.closeReason || trade.close_reason || 'UNKNOWN';
                 const closeReasonLabels = {
@@ -1276,7 +1229,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                   'manual_close': '👤 Manual Close'
                 };
                 const closeReasonLabel = closeReasonLabels[closeReason] || closeReason;
-                
+
                 return (
                   <div
                     key={`${trade.symbol || 'trade'}-${trade.orderId || trade.id || index}`}
@@ -1346,7 +1299,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
         const timestamp = Number(trade.timestamp || trade.closeTime || trade.time || Date.now());
         const formattedTime = new Date(timestamp).toLocaleString();
         const entryTime = trade.openTime ? new Date(Number(trade.openTime)).toLocaleString() : 'N/A';
-        
+
         // Get close reason with friendly labels
         const closeReason = trade.closeReason || trade.close_reason || 'UNKNOWN';
         const closeReasonLabels = {
@@ -1388,11 +1341,10 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                   <div className="font-mono text-xl md:text-2xl text-hacker-green font-bold">
                     {trade.symbol || 'UNKNOWN'}
                   </div>
-                  <div className={`px-3 py-1 rounded text-sm font-bold ${
-                    (trade.side || '').toUpperCase() === 'LONG' || (trade.side || '').toUpperCase() === 'BUY'
-                      ? 'bg-green-500/30 text-green-300'
-                      : 'bg-red-500/30 text-red-300'
-                  }`}>
+                  <div className={`px-3 py-1 rounded text-sm font-bold ${(trade.side || '').toUpperCase() === 'LONG' || (trade.side || '').toUpperCase() === 'BUY'
+                    ? 'bg-green-500/30 text-green-300'
+                    : 'bg-red-500/30 text-red-300'
+                    }`}>
                     {(trade.side || 'UNKNOWN').toUpperCase()}
                   </div>
                 </div>
@@ -1486,18 +1438,18 @@ const DetailsPanel = ({ details, lastRequestType }) => {
         const trades = details.data?.trades || [];
         const showNetworks = details.data?.showNetworks || false;
         const isSessionTrades = details.data?.isSessionTrades || false;
-        
+
         // Group trades by network if showNetworks is true
         const groupedTrades = showNetworks ? {
           mainnet: trades.filter(t => (t.network || '').toUpperCase() === 'MAINNET'),
           testnet: trades.filter(t => (t.network || '').toUpperCase() === 'TESTNET')
         } : null;
-        
+
         return (
           <div>
             <div className="mb-3 md:mb-4 p-3 md:p-4 border-2 border-hacker-green rounded bg-black/50">
               <div className="text-lg md:text-2xl font-bold mb-2 text-hacker-green">📊 {details.data?.period || (isSessionTrades ? 'Session Trades (Current Run)' : 'All Trades')}</div>
-              <div className="text-base md:text-xl font-bold text-green-400">Total: {details.data?.count||trades.length||0}</div>
+              <div className="text-base md:text-xl font-bold text-green-400">Total: {details.data?.count || trades.length || 0}</div>
               {showNetworks && (
                 <div className="text-sm text-hacker-green/70 mt-1">
                   Mainnet: {groupedTrades?.mainnet?.length || 0} | Testnet: {groupedTrades?.testnet?.length || 0}
@@ -1518,55 +1470,53 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                 ) : (
                   // SIMPLIFIED: Display session trades with only: coin, direction, percentage, time
                   trades.map((tr, i) => {
-                  const marginUSDT = Number(tr.marginUSDT || 0);
-                  const totalPnL = Number(tr.totalPnL || tr.pnl || 0);
-                  const percentagePnL = Number(tr.percentagePnL || (marginUSDT > 0 ? (totalPnL / marginUSDT) * 100 : 0));
-                  const isProfit = totalPnL >= 0;
-                  const side = (tr.side || 'UNKNOWN').toUpperCase();
-                  const tradeTime = new Date(tr.timestamp || Date.now());
-                  const timeStr = tradeTime.toLocaleTimeString('en-US', { 
-                    hour: '2-digit', 
-                    minute: '2-digit', 
-                    second: '2-digit',
-                    hour12: false 
-                  });
-                  
-                  return (
-                    <div 
-                      key={i} 
-                      className={`p-2 md:p-3 border-2 ${isProfit ? 'border-green-400/60' : 'border-red-400/60'} rounded bg-black/30 hover:bg-black/50 transition-colors cursor-pointer active:scale-95`}
-                      onClick={() => setSelectedTrade(tr)}
-                      title="Click to view LLM analysis"
-                    >
-                      <div className="flex flex-row justify-between items-center gap-3">
-                        {/* Coin */}
-                        <div className="text-sm md:text-base font-bold text-hacker-green font-mono flex-shrink-0">
-                          {tr.symbol || 'UNKNOWN'}
-                        </div>
-                        
-                        {/* Direction */}
-                        <div className={`px-2 py-1 rounded text-xs md:text-sm font-bold flex-shrink-0 ${
-                          side === 'LONG' || side === 'BUY' 
-                            ? 'bg-green-500/20 text-green-300' 
+                    const marginUSDT = Number(tr.marginUSDT || 0);
+                    const totalPnL = Number(tr.totalPnL || tr.pnl || 0);
+                    const percentagePnL = Number(tr.percentagePnL || (marginUSDT > 0 ? (totalPnL / marginUSDT) * 100 : 0));
+                    const isProfit = totalPnL >= 0;
+                    const side = (tr.side || 'UNKNOWN').toUpperCase();
+                    const tradeTime = new Date(tr.timestamp || Date.now());
+                    const timeStr = tradeTime.toLocaleTimeString('en-US', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      second: '2-digit',
+                      hour12: false
+                    });
+
+                    return (
+                      <div
+                        key={i}
+                        className={`p-2 md:p-3 border-2 ${isProfit ? 'border-green-400/60' : 'border-red-400/60'} rounded bg-black/30 hover:bg-black/50 transition-colors cursor-pointer active:scale-95`}
+                        onClick={() => setSelectedTrade(tr)}
+                        title="Click to view LLM analysis"
+                      >
+                        <div className="flex flex-row justify-between items-center gap-3">
+                          {/* Coin */}
+                          <div className="text-sm md:text-base font-bold text-hacker-green font-mono flex-shrink-0">
+                            {tr.symbol || 'UNKNOWN'}
+                          </div>
+
+                          {/* Direction */}
+                          <div className={`px-2 py-1 rounded text-xs md:text-sm font-bold flex-shrink-0 ${side === 'LONG' || side === 'BUY'
+                            ? 'bg-green-500/20 text-green-300'
                             : 'bg-red-500/20 text-red-300'
-                        }`}>
-                          {side === 'BUY' ? 'LONG' : side === 'SELL' ? 'SHORT' : side}
-                        </div>
-                        
-                        {/* Percentage */}
-                        <div className={`text-sm md:text-base font-bold font-mono flex-shrink-0 ${
-                          isProfit ? 'text-green-400' : 'text-red-400'
-                        }`}>
-                          {isProfit ? '+' : ''}{percentagePnL.toFixed(2)}%
-                        </div>
-                        
-                        {/* Time */}
-                        <div className="text-xs md:text-sm text-hacker-green/70 font-mono flex-shrink-0">
-                          {timeStr}
+                            }`}>
+                            {side === 'BUY' ? 'LONG' : side === 'SELL' ? 'SHORT' : side}
+                          </div>
+
+                          {/* Percentage */}
+                          <div className={`text-sm md:text-base font-bold font-mono flex-shrink-0 ${isProfit ? 'text-green-400' : 'text-red-400'
+                            }`}>
+                            {isProfit ? '+' : ''}{percentagePnL.toFixed(2)}%
+                          </div>
+
+                          {/* Time */}
+                          <div className="text-xs md:text-sm text-hacker-green/70 font-mono flex-shrink-0">
+                            {timeStr}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
+                    );
                   })
                 )
               ) : showNetworks && groupedTrades ? (
@@ -1583,8 +1533,8 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                         const isProfit = pnl >= 0;
                         const tradeTime = new Date(tr.timestamp || tr.time || Date.now());
                         return (
-                          <div 
-                            key={`mainnet-${i}`} 
+                          <div
+                            key={`mainnet-${i}`}
                             className="p-3 md:p-4 border-2 border-green-400/50 rounded bg-black/30 hover:bg-black/50 transition-colors mb-2 cursor-pointer active:scale-95"
                             onClick={() => setSelectedTrade(tr)}
                             title="Click to view LLM analysis"
@@ -1611,7 +1561,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                       })}
                     </div>
                   )}
-                  
+
                   {/* Testnet Trades */}
                   {groupedTrades.testnet.length > 0 && (
                     <div className="mb-4">
@@ -1623,8 +1573,8 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                         const isProfit = pnl >= 0;
                         const tradeTime = new Date(tr.timestamp || tr.time || Date.now());
                         return (
-                          <div 
-                            key={`testnet-${i}`} 
+                          <div
+                            key={`testnet-${i}`}
                             className="p-3 md:p-4 border-2 border-yellow-400/50 rounded bg-black/30 hover:bg-black/50 transition-colors mb-2 cursor-pointer active:scale-95"
                             onClick={() => setSelectedTrade(tr)}
                             title="Click to view LLM analysis"
@@ -1659,8 +1609,8 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                   const isProfit = pnl >= 0;
                   const tradeTime = new Date(tr.timestamp || tr.time || Date.now());
                   return (
-                    <div 
-                      key={i} 
+                    <div
+                      key={i}
                       className="p-3 md:p-4 border-2 border-hacker-green rounded bg-black/30 hover:bg-black/50 transition-colors cursor-pointer active:scale-95"
                       onClick={() => setSelectedTrade(tr)}
                       title="Click to view LLM analysis"
@@ -1708,14 +1658,14 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                 <div key={i} className="p-2 border border-hacker-green rounded">
                   <div className="flex justify-between"><span>{pt.symbol}</span><span>{pt.pattern}</span></div>
                   <div className="grid grid-cols-2 gap-2">
-                    <div>Confidence: {(Number(pt.confidence||0)*100).toFixed(1)}%</div>
+                    <div>Confidence: {(Number(pt.confidence || 0) * 100).toFixed(1)}%</div>
                     <div>Strength: {pt.strength}</div>
                     <div>Direction: {pt.direction}</div>
-                    <div>{new Date(pt.timestamp||Date.now()).toLocaleString()}</div>
+                    <div>{new Date(pt.timestamp || Date.now()).toLocaleString()}</div>
                   </div>
                 </div>
               ))}
-              {(!details.data?.patterns || details.data.patterns.length===0) && 'No patterns yet'}
+              {(!details.data?.patterns || details.data.patterns.length === 0) && 'No patterns yet'}
             </div>
           </div>
         );
@@ -1741,7 +1691,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
         return (() => {
           const coinData = details.data || {};
           const symbol = coinData.symbol || 'UNKNOWN';
-          
+
           return (
             <div className="space-y-4">
               {/* Header */}
@@ -1970,9 +1920,6 @@ const DetailsPanel = ({ details, lastRequestType }) => {
         } else if (pattern === 'ml:opportunities:shortlist:50:method_a' || pattern === 'ml:opportunities:shortlist:50:method_b') {
           // Special detailed view for Top 50 A and B
           return <Top50DetailsPanel pattern={pattern} label={details.data?.label || (pattern.includes('method_a') ? 'Top 50 A' : 'Top 50 B')} />;
-        } else if (pattern === 'top50-timeframe-analysis') {
-          // New timeframe analysis view for top 50 coins
-          return <Top50TimeframePanel />;
         }
         // Fallback to original view for other patterns
         return (
@@ -1989,7 +1936,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                       {details.data.summary.status?.replace('_', ' ') || 'Unknown'}
                     </div>
                   </div>
-                  
+
                   {/* Refresh Button */}
                   <div className="border border-hacker-green rounded p-3">
                     <div className="text-sm font-bold text-hacker-green mb-2">Control</div>
@@ -2001,14 +1948,14 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                               method: 'POST',
                               headers: { 'Content-Type': 'application/json' }
                             });
-                            
+
                             if (response.ok) {
                               const result = await response.json();
-                              const redisMsg = result.results?.redis?.success 
-                                ? `Redis: ${result.results.redis.symbolsUpdated || 0} symbols updated. ` 
+                              const redisMsg = result.results?.redis?.success
+                                ? `Redis: ${result.results.redis.symbolsUpdated || 0} symbols updated. `
                                 : 'Redis: Failed. ';
-                              const mlMsg = result.results?.mlServices?.success 
-                                ? `ML Services: ${result.results.mlServices.wasRunning ? 'Already running' : 'Started'}.` 
+                              const mlMsg = result.results?.mlServices?.success
+                                ? `ML Services: ${result.results.mlServices.wasRunning ? 'Already running' : 'Started'}.`
                                 : 'ML Services: Failed.';
                               alert(`✅ ${redisMsg}${mlMsg} Refreshing page...`);
                               // Invalidate React Query cache
@@ -2040,7 +1987,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                               method: 'POST',
                               headers: { 'Content-Type': 'application/json' }
                             });
-                            
+
                             if (response.ok) {
                               const result = await response.json();
                               alert(`✅ Redis data refreshed! Updated ${result.symbolsUpdated || 0} symbols. Refreshing page...`);
@@ -2104,7 +2051,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                       {details.data?.pattern || 'N/A'}
                     </div>
                   </div>
-                  
+
                   {/* Detailed Keys List - Clickable */}
                   <div className="border border-hacker-green rounded p-3">
                     <div className="text-sm font-bold text-hacker-green mb-2">Sample Keys (Click to Inspect)</div>
@@ -2127,13 +2074,12 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                 <div className="space-y-3">
                   <div className="border border-hacker-green rounded p-3">
                     <div className="text-sm font-bold text-hacker-green mb-2">Status</div>
-                    <div className={`text-base font-bold ${
-                      details.data.status === 'running' ? 'text-green-400' : 'text-red-400'
-                    }`}>
+                    <div className={`text-base font-bold ${details.data.status === 'running' ? 'text-green-400' : 'text-red-400'
+                      }`}>
                       {details.data.status?.toUpperCase() || 'UNKNOWN'}
                     </div>
                   </div>
-                  
+
                   {/* Start/Stop Control Button */}
                   <div className="border border-hacker-green rounded p-3">
                     <div className="text-sm font-bold text-hacker-green mb-2">Control</div>
@@ -2144,13 +2090,13 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                             const action = details.data.status === 'running' ? 'stop' : 'start';
                             // All ML services are controlled via the ML Service
                             const serviceName = 'ML Service';
-                            
+
                             const response = await fetch(`/api/system-services/${encodeURIComponent(serviceName)}/control`, {
                               method: 'POST',
                               headers: { 'Content-Type': 'application/json' },
                               body: JSON.stringify({ action })
                             });
-                            
+
                             if (response.ok) {
                               const result = await response.json();
                               if (result.success !== false) {
@@ -2179,8 +2125,8 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                         }}
                         className={`
                           w-full px-4 py-2 rounded border-2 font-bold
-                          ${details.data.status === 'running' 
-                            ? 'bg-red-600 border-red-400 text-white hover:bg-red-700' 
+                          ${details.data.status === 'running'
+                            ? 'bg-red-600 border-red-400 text-white hover:bg-red-700'
                             : 'bg-green-600 border-green-400 text-white hover:bg-green-700'}
                           transition-all duration-200
                           active:scale-95
@@ -2195,7 +2141,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                               method: 'POST',
                               headers: { 'Content-Type': 'application/json' }
                             });
-                            
+
                             if (response.ok) {
                               const result = await response.json();
                               alert(`✅ ${result.message || 'ML Services refreshed'}. Refreshing page...`);
@@ -2305,7 +2251,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                           <span className="text-gray-400">Total Validated:</span>
                           <span className="text-hacker-green font-bold">{details.data.validatedList?.length || (details.data.validatedOpportunity ? 1 : 0)}</span>
                         </div>
-                        
+
                         {/* All Validated Opportunities List */}
                         {Array.isArray(details.data.validatedList) && details.data.validatedList.length > 0 ? (
                           <div className="mt-3 border-t border-hacker-green/30 pt-2">
@@ -2317,23 +2263,21 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                                   <div className="flex justify-between items-center mb-1">
                                     <div className="flex items-center gap-2">
                                       <span className="font-bold text-green-400 text-sm">{coin.symbol || 'N/A'}</span>
-                                      <span className={`text-[9px] px-1.5 py-0.5 rounded ${
-                                        coin.validationMethod === 'A' ? 'bg-blue-500/30 text-blue-300' :
+                                      <span className={`text-[9px] px-1.5 py-0.5 rounded ${coin.validationMethod === 'A' ? 'bg-blue-500/30 text-blue-300' :
                                         coin.validationMethod === 'B' ? 'bg-purple-500/30 text-purple-300' :
-                                        'bg-gray-500/30 text-gray-300'
-                                      }`}>
+                                          'bg-gray-500/30 text-gray-300'
+                                        }`}>
                                         Method {coin.validationMethod || '?'}
                                       </span>
                                     </div>
-                                    <span className={`text-xs font-bold px-2 py-0.5 rounded ${
-                                      (coin.direction === 'UP' || coin.direction === 'LONG' || coin.side === 'BUY') 
-                                        ? 'bg-green-500/30 text-green-400' 
-                                        : 'bg-red-500/30 text-red-400'
-                                    }`}>
+                                    <span className={`text-xs font-bold px-2 py-0.5 rounded ${(coin.direction === 'UP' || coin.direction === 'LONG' || coin.side === 'BUY')
+                                      ? 'bg-green-500/30 text-green-400'
+                                      : 'bg-red-500/30 text-red-400'
+                                      }`}>
                                       {coin.direction || coin.side || 'N/A'}
                                     </span>
                                   </div>
-                                  
+
                                   {/* Stats grid */}
                                   <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px]">
                                     {(coin.score !== undefined || coin.confidence !== undefined || coin.confidence_score !== undefined) && (
@@ -2343,9 +2287,19 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                                       </div>
                                     )}
                                     {(coin.confidence !== undefined || coin.confidence_score !== undefined) && (
-                                      <div className="flex justify-between">
+                                      <div className="flex justify-between items-center">
                                         <span className="text-gray-500">Confidence:</span>
-                                        <span className="text-cyan-400 font-bold">{((coin.confidence || coin.confidence_score || 0) * 100).toFixed(0)}%</span>
+                                        {coin.confidence_boosted ? (
+                                          <div className="flex items-center gap-1">
+                                            <span className="text-gray-500 text-[9px]">{((coin.confidence_original || coin.confidence || coin.confidence_score || 0) * 100).toFixed(0)}%</span>
+                                            <span className="text-cyan-400 font-bold">{(coin.confidence_boosted * 100).toFixed(0)}%</span>
+                                            {coin.confidence_boost_percent && (
+                                              <span className="text-yellow-400 text-[8px]">(+{coin.confidence_boost_percent.toFixed(1)}%)</span>
+                                            )}
+                                          </div>
+                                        ) : (
+                                          <span className="text-cyan-400 font-bold">{((coin.confidence || coin.confidence_score || 0) * 100).toFixed(0)}%</span>
+                                        )}
                                       </div>
                                     )}
                                     {(coin.expectedReturn !== undefined || coin.expected_return !== undefined) && (
@@ -2391,7 +2345,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                                       </div>
                                     )}
                                   </div>
-                                  
+
                                   {/* Timestamp */}
                                   {(coin.timestamp || coin.stored_at || coin.validated_at) && (
                                     <div className="mt-1 text-[9px] text-gray-600 text-right">
@@ -2409,11 +2363,10 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                             <div className="bg-black/60 rounded-lg p-2 border border-hacker-green/30">
                               <div className="flex justify-between items-center mb-1">
                                 <span className="font-bold text-green-400 text-sm">{details.data.validatedOpportunity.symbol || 'N/A'}</span>
-                                <span className={`text-xs font-bold px-2 py-0.5 rounded ${
-                                  (details.data.validatedOpportunity.direction === 'UP' || details.data.validatedOpportunity.direction === 'LONG') 
-                                    ? 'bg-green-500/30 text-green-400' 
-                                    : 'bg-red-500/30 text-red-400'
-                                }`}>
+                                <span className={`text-xs font-bold px-2 py-0.5 rounded ${(details.data.validatedOpportunity.direction === 'UP' || details.data.validatedOpportunity.direction === 'LONG')
+                                  ? 'bg-green-500/30 text-green-400'
+                                  : 'bg-red-500/30 text-red-400'
+                                  }`}>
                                   {details.data.validatedOpportunity.direction || 'N/A'}
                                 </span>
                               </div>
@@ -2422,10 +2375,20 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                                   <span className="text-gray-500">Score:</span>
                                   <span className="text-hacker-green font-bold">{details.data.validatedOpportunity.score || 'N/A'}</span>
                                 </div>
-                                {details.data.validatedOpportunity.confidence && (
-                                  <div className="flex justify-between">
+                                {details.data.validatedOpportunity.confidence !== undefined && (
+                                  <div className="flex justify-between items-center">
                                     <span className="text-gray-500">Confidence:</span>
-                                    <span className="text-cyan-400 font-bold">{(details.data.validatedOpportunity.confidence * 100).toFixed(0)}%</span>
+                                    {details.data.validatedOpportunity.confidence_boosted ? (
+                                      <div className="flex items-center gap-1">
+                                        <span className="text-gray-500 text-[9px]">{((details.data.validatedOpportunity.confidence_original || details.data.validatedOpportunity.confidence) * 100).toFixed(0)}%</span>
+                                        <span className="text-cyan-400 font-bold">{(details.data.validatedOpportunity.confidence_boosted * 100).toFixed(0)}%</span>
+                                        {details.data.validatedOpportunity.confidence_boost_percent && (
+                                          <span className="text-yellow-400 text-[8px]">(+{details.data.validatedOpportunity.confidence_boost_percent.toFixed(1)}%)</span>
+                                        )}
+                                      </div>
+                                    ) : (
+                                      <span className="text-cyan-400 font-bold">{(details.data.validatedOpportunity.confidence * 100).toFixed(0)}%</span>
+                                    )}
                                   </div>
                                 )}
                               </div>
@@ -2442,7 +2405,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                       </div>
                     </div>
                   )}
-                  
+
                   {/* Only show shortlisted coins for RANK/Scoring service */}
                   {details.data?.serviceKey === 'opportunityRanker' && (
                     <>
@@ -2459,11 +2422,17 @@ const DetailsPanel = ({ details, lastRequestType }) => {
       case 'service-details':
         return <ServiceDetails serviceName={details.data?.serviceName || 'Unknown'} />;
 
+      case 'system-overview-details':
+        return <SystemOverviewDetails metrics={details.data?.metrics} />;
+
+      case 'system-processes-details':
+        return <SystemProcessesDetails metrics={details.data?.metrics} />;
+
       case 'market-volatility-details':
         return (
           <div>
             <div className="mb-2">Market Volatility</div>
-            <div>Volatility: {Number(details.data?.volatility||0).toFixed(2)}%</div>
+            <div>Volatility: {Number(details.data?.volatility || 0).toFixed(2)}%</div>
           </div>
         );
 
@@ -2471,7 +2440,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
         return (
           <div>
             <div className="mb-2">Market Strength</div>
-            <div>Strength: {Number(details.data?.strength||0).toFixed(2)}%</div>
+            <div>Strength: {Number(details.data?.strength || 0).toFixed(2)}%</div>
           </div>
         );
 
@@ -2559,7 +2528,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
         return (() => {
           const symbol = details.data?.symbol || details.symbol;
           const { data: garchData, isLoading, error } = useGARCHAnalysis(symbol);
-          
+
           if (isLoading) {
             return (
               <div className="text-center p-4 border border-hacker-green rounded opacity-75">
@@ -2567,7 +2536,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
               </div>
             );
           }
-          
+
           if (error || !garchData || garchData.error) {
             return (
               <div className="text-center p-4 border border-hacker-green rounded opacity-75">
@@ -2575,16 +2544,16 @@ const DetailsPanel = ({ details, lastRequestType }) => {
               </div>
             );
           }
-          
+
           const garch = garchData.garch || {};
-          
+
           return (
             <div className="space-y-3">
               <div className="mb-3 md:mb-4 p-3 md:p-4 border-2 border-hacker-green rounded bg-black/50">
                 <div className="text-base md:text-xl font-bold mb-2 text-hacker-green">📊 GARCH Analysis</div>
                 <div className="text-sm md:text-lg font-bold text-hacker-green">{symbol || 'N/A'}</div>
               </div>
-              
+
               <div className="space-y-3">
                 {/* Volatility Forecasts */}
                 <div className="p-3 md:p-4 border-2 border-hacker-green rounded bg-black/30">
@@ -2604,7 +2573,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                     </div>
                   </div>
                 </div>
-                
+
                 {/* Liquidity & Spread */}
                 <div className="p-3 md:p-4 border-2 border-hacker-green rounded bg-black/30">
                   <div className="text-sm md:text-base font-bold text-hacker-green mb-2">Liquidity & Spread</div>
@@ -2627,7 +2596,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                     </div>
                   </div>
                 </div>
-                
+
                 {/* Overflow Risk */}
                 <div className="p-3 md:p-4 border-2 border-hacker-green rounded bg-black/30">
                   <div className="text-sm md:text-base font-bold text-hacker-green mb-2">Overflow Risk</div>
@@ -2646,7 +2615,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                     </div>
                   </div>
                 </div>
-                
+
                 {/* Market Impact & Slippage */}
                 <div className="p-3 md:p-4 border-2 border-hacker-green rounded bg-black/30">
                   <div className="text-sm md:text-base font-bold text-hacker-green mb-2">Market Impact & Slippage</div>
@@ -2661,7 +2630,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                     </div>
                   </div>
                 </div>
-                
+
                 {/* GARCH Model Parameters */}
                 <div className="p-3 md:p-4 border-2 border-hacker-green rounded bg-black/30">
                   <div className="text-sm md:text-base font-bold text-hacker-green mb-2">GARCH Model Parameters</div>
@@ -2680,7 +2649,7 @@ const DetailsPanel = ({ details, lastRequestType }) => {
                     </div>
                   </div>
                 </div>
-                
+
                 {garchData.timestamp && (
                   <div className="text-xs text-gray-400 text-center">
                     Last updated: {new Date(garchData.timestamp).toLocaleString()}
@@ -3107,6 +3076,365 @@ const DetailsPanel = ({ details, lastRequestType }) => {
           );
         })();
 
+      case 'rl-manager':
+        return (() => {
+          const rlStatus = rlStatusData || details.data?.rlStatus || {};
+          const liveActivePositions = rlStatusData?.active_positions || activeTradesData?.active?.length || details.data?.liveActivePositions || 0;
+
+          if (rlLoading) {
+            return (
+              <div className="h-full flex items-center justify-center">
+                <div className="text-hacker-green text-sm">Loading RL Manager status...</div>
+              </div>
+            );
+          }
+
+          if (!rlStatusData && !rlStatus.running) {
+            return (
+              <div className="h-full flex items-center justify-center p-4">
+                <div className="text-center">
+                  <div className="text-red-400 text-lg mb-2">❌ RL Position Manager Not Running</div>
+                  <div className="text-hacker-green/70 text-sm">
+                    The RL Position Manager service may not be running or has not reported status yet.
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          return (
+            <div className="h-full overflow-auto p-4 space-y-4">
+              <div className="text-hacker-green font-hacker text-xl mb-4">🤖 RL Position Manager</div>
+
+              {/* Status Overview */}
+              <div className="border-2 border-hacker-green rounded p-4 bg-black/50">
+                <h3 className="text-hacker-green font-bold mb-3">Service Status</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <div className="text-hacker-green/70 text-sm">Running</div>
+                    <div className={`text-lg font-bold ${rlStatus.running ? 'text-green-400' : 'text-red-400'}`}>
+                      {rlStatus.running ? '✅ Active' : '❌ Stopped'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-hacker-green/70 text-sm">Connected to Positions</div>
+                    <div className={`text-lg font-bold ${rlStatus.ws_health?.connected ? 'text-green-400' : 'text-red-400'}`}>
+                      {rlStatus.ws_health?.connected ? '✅ Connected' : '❌ Disconnected'}
+                    </div>
+                    {rlStatus.ws_health?.connected && liveActivePositions > 0 && (
+                      <div className="text-xs text-green-400 mt-1">
+                        Managing {liveActivePositions} position{liveActivePositions !== 1 ? 's' : ''}
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <div className="text-hacker-green/70 text-sm">Active Positions</div>
+                    <div className="text-lg font-bold text-blue-400">{liveActivePositions}</div>
+                    {liveActivePositions > 0 && (
+                      <div className="text-xs text-blue-400 mt-1">
+                        {rlStatus.ws_health?.connected ? '✅ Real-time data' : '⚠️ No connection'}
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <div className="text-hacker-green/70 text-sm">Models Loaded</div>
+                    <div className="text-lg font-bold text-purple-400">
+                      {Object.values(rlStatus.models_loaded || {}).filter(Boolean).length}/3
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-hacker-green/70 text-sm">TensorFlow</div>
+                    <div className={`text-lg font-bold ${rlStatus.tensorflow_available ? 'text-green-400' : 'text-red-400'}`}>
+                      {rlStatus.tensorflow_available ? '✅ Available' : '❌ Unavailable'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Performance Stats */}
+              <div className="border-2 border-hacker-green rounded p-4 bg-black/50">
+                <h3 className="text-hacker-green font-bold mb-3">Performance Statistics</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <div className="text-hacker-green/70 text-sm">Decisions Made</div>
+                    <div className="text-lg font-bold text-yellow-400">{rlStatus.decisions_made || 0}</div>
+                  </div>
+                  <div>
+                    <div className="text-hacker-green/70 text-sm">Commands Issued</div>
+                    <div className="text-lg font-bold text-orange-400">{rlStatus.commands_issued || 0}</div>
+                  </div>
+                  <div>
+                    <div className="text-hacker-green/70 text-sm">Commands Successful</div>
+                    <div className="text-lg font-bold text-green-400">{rlStatus.commands_successful || 0}</div>
+                    <div className="text-xs text-hacker-green/50">
+                      {rlStatus.commands_issued > 0 ?
+                        `${((rlStatus.commands_successful || 0) / rlStatus.commands_issued * 100).toFixed(1)}%` :
+                        '0%'
+                      } success rate
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-hacker-green/70 text-sm">Last Update</div>
+                    <div className="text-sm font-mono text-cyan-400">
+                      {rlStatus.last_update ? new Date(rlStatus.last_update).toLocaleTimeString() : 'Never'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* WebSocket Health */}
+              <div className="border-2 border-hacker-green rounded p-4 bg-black/50">
+                <h3 className="text-hacker-green font-bold mb-3">WebSocket Health</h3>
+                <div className="space-y-2">
+                  <div className="flex justify-between">
+                    <span className="text-hacker-green/70">Connected</span>
+                    <span className={rlStatus.ws_health?.connected ? 'text-green-400' : 'text-red-400'}>
+                      {rlStatus.ws_health?.connected ? '✅ Yes' : '❌ No'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-hacker-green/70">Reconnects</span>
+                    <span className="text-yellow-400">{rlStatus.ws_health?.reconnect_count || 0}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-hacker-green/70">Disconnects</span>
+                    <span className="text-red-400">{rlStatus.ws_health?.disconnects || 0}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-hacker-green/70">Last Message</span>
+                    <span className="text-sm font-mono text-cyan-400">
+                      {rlStatus.ws_health?.last_message_time ?
+                        new Date(rlStatus.ws_health.last_message_time).toLocaleTimeString() :
+                        'Never'
+                      }
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Active Positions Section */}
+              {liveActivePositions > 0 && (
+                <div className="border-2 border-hacker-green rounded p-4 bg-black/50">
+                  <h3 className="text-hacker-green font-bold mb-3">Active Positions Under RL Management</h3>
+                  <div className="text-hacker-green/70">
+                    RL is actively managing {liveActivePositions} position{liveActivePositions !== 1 ? 's' : ''}.
+                    Click on individual positions in the trades panel to see RL-specific actions and decisions.
+                  </div>
+                </div>
+              )}
+
+              {/* Training Stats */}
+              <div className="border-2 border-hacker-green rounded p-4 bg-black/50">
+                <h3 className="text-hacker-green font-bold mb-3">Training Progress</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <div className="text-hacker-green/70 text-sm">Episodes Processed</div>
+                    <div className="text-lg font-bold text-purple-400">{rlStatus.training_stats?.episodes_processed || 0}</div>
+                  </div>
+                  <div>
+                    <div className="text-hacker-green/70 text-sm">Total Samples</div>
+                    <div className="text-lg font-bold text-blue-400">{rlStatus.training_stats?.total_samples || 0}</div>
+                  </div>
+                  <div>
+                    <div className="text-hacker-green/70 text-sm">Best Reward</div>
+                    <div className="text-lg font-bold text-green-400">
+                      {rlStatus.training_stats?.best_reward !== null && rlStatus.training_stats?.best_reward !== undefined ?
+                        rlStatus.training_stats.best_reward.toFixed(4) :
+                        'Not trained'
+                      }
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-hacker-green/70 text-sm">Last Training</div>
+                    <div className="text-sm font-mono text-cyan-400">
+                      {rlStatus.training_stats?.last_training_time ?
+                        new Date(rlStatus.training_stats.last_training_time).toLocaleString() :
+                        'Never'
+                      }
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })();
+
+      case 'market-regime':
+        return (() => {
+          const regimeData = details.data || {};
+
+          return (
+            <div className="h-full overflow-auto p-4 space-y-4">
+              <div className="text-hacker-green font-hacker text-xl mb-4">📊 Market Regime Analysis</div>
+
+              {/* Current Regime */}
+              <div className="border-2 border-hacker-green rounded p-4 bg-black/50">
+                <h3 className="text-hacker-green font-bold mb-3">Current Market Regime</h3>
+                <div className="flex items-center space-x-4">
+                  <div className={`text-2xl font-bold px-3 py-2 rounded border-2 ${regimeData.regime === 'TREND' ? 'border-green-400 text-green-400 bg-green-400/10' :
+                    regimeData.regime === 'RANGE' ? 'border-blue-400 text-blue-400 bg-blue-400/10' :
+                      regimeData.regime === 'CHOP' ? 'border-yellow-400 text-yellow-400 bg-yellow-400/10' :
+                        regimeData.regime === 'VOLATILITY_EXPLOSION' ? 'border-red-400 text-red-400 bg-red-400/10' :
+                          'border-gray-400 text-gray-400 bg-gray-400/10'
+                    }`}>
+                    {regimeData.regime || 'UNKNOWN'}
+                  </div>
+                  <div>
+                    <div className="text-hacker-green/70 text-sm">Confidence</div>
+                    <div className="text-xl font-bold text-cyan-400">
+                      {regimeData.confidence ? `${(regimeData.confidence * 100).toFixed(1)}%` : 'N/A'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-hacker-green/70 text-sm">Last Updated</div>
+                    <div className="text-sm font-mono text-cyan-400">
+                      {regimeData.computed_at ? new Date(regimeData.computed_at).toLocaleTimeString() : 'Never'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Regime Explanation */}
+              <div className="border-2 border-hacker-green rounded p-4 bg-black/50">
+                <h3 className="text-hacker-green font-bold mb-3">Regime Characteristics</h3>
+                <div className="text-hacker-green/90 leading-relaxed">
+                  {regimeData.regime === 'TREND' && (
+                    <div>
+                      <strong className="text-green-400">TREND</strong> regime indicates strong directional movement in the market.
+                      Prices are moving consistently in one direction with good momentum. This is typically a good environment
+                      for trend-following strategies and holding positions longer.
+                    </div>
+                  )}
+                  {regimeData.regime === 'RANGE' && (
+                    <div>
+                      <strong className="text-blue-400">RANGE</strong> regime indicates sideways price movement within defined boundaries.
+                      The market is consolidating and lacking clear direction. This favors mean-reversion strategies and
+                      shorter holding periods.
+                    </div>
+                  )}
+                  {regimeData.regime === 'CHOP' && (
+                    <div>
+                      <strong className="text-yellow-400">CHOP</strong> regime indicates choppy, whipsaw conditions with frequent
+                      direction changes. High volatility with low trend strength makes it difficult to profit consistently.
+                      Consider reducing position sizes and using tighter stops.
+                    </div>
+                  )}
+                  {regimeData.regime === 'VOLATILITY_EXPLOSION' && (
+                    <div>
+                      <strong className="text-red-400">VOLATILITY EXPLOSION</strong> regime indicates extreme volatility spikes.
+                      This could be due to major news events or market panic. Exercise extreme caution - consider
+                      closing positions or reducing exposure.
+                    </div>
+                  )}
+                  {regimeData.regime === 'RISK_OFF' && (
+                    <div>
+                      <strong className="text-orange-400">RISK OFF</strong> regime indicates flight to safety. Long positions
+                      are being sold off (funding rates spiking) while safe-haven assets are being bought. Consider
+                      closing leveraged long positions.
+                    </div>
+                  )}
+                  {!regimeData.regime && (
+                    <div className="text-yellow-400">
+                      Unable to determine current market regime. The system may still be initializing or experiencing data issues.
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Technical Features */}
+              {regimeData.features && (
+                <div className="border-2 border-hacker-green rounded p-4 bg-black/50">
+                  <h3 className="text-hacker-green font-bold mb-3">Technical Indicators</h3>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    <div>
+                      <div className="text-hacker-green/70 text-sm">Volatility (1h)</div>
+                      <div className="text-lg font-bold text-orange-400">
+                        {(regimeData.features.vol_1h_normalized * 100).toFixed(2)}%
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-hacker-green/70 text-sm">Vol Expansion (1h/4h)</div>
+                      <div className="text-lg font-bold text-red-400">
+                        {(regimeData.features.vol_expansion_1h_4h).toFixed(2)}x
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-hacker-green/70 text-sm">Trend Alignment</div>
+                      <div className="text-lg font-bold text-green-400">
+                        {(regimeData.features.trend_sma_alignment * 100).toFixed(1)}%
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-hacker-green/70 text-sm">Trend Strength</div>
+                      <div className="text-lg font-bold text-blue-400">
+                        {(regimeData.features.trend_strength * 100).toFixed(1)}%
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-hacker-green/70 text-sm">Market Breadth</div>
+                      <div className="text-lg font-bold text-purple-400">
+                        {(regimeData.features.market_breadth * 100).toFixed(1)}%
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-hacker-green/70 text-sm">RSI Neutral</div>
+                      <div className="text-lg font-bold text-cyan-400">
+                        {(regimeData.features.rsi_neutral * 100).toFixed(1)}%
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Trading Implications */}
+              <div className="border-2 border-hacker-green rounded p-4 bg-black/50">
+                <h3 className="text-hacker-green font-bold mb-3">Trading Implications</h3>
+                <div className="space-y-2 text-hacker-green/90">
+                  <div className="flex items-start space-x-2">
+                    <span className="text-green-400 mt-1">✓</span>
+                    <span>
+                      <strong>Position Sizing:</strong> {
+                        regimeData.regime === 'TREND' ? 'Can use normal to larger position sizes' :
+                          regimeData.regime === 'RANGE' ? 'Use smaller position sizes, focus on entries' :
+                            regimeData.regime === 'CHOP' ? 'Significantly reduce position sizes' :
+                              'Extreme caution - consider closing positions'
+                      }
+                    </span>
+                  </div>
+                  <div className="flex items-start space-x-2">
+                    <span className="text-blue-400 mt-1">✓</span>
+                    <span>
+                      <strong>Stop Losses:</strong> {
+                        regimeData.regime === 'TREND' ? 'Can use wider stops to let winners run' :
+                          regimeData.regime === 'RANGE' ? 'Use tighter stops near support/resistance' :
+                            regimeData.regime === 'CHOP' ? 'Very tight stops, consider reducing leverage' :
+                              'Emergency stops - get out immediately'
+                      }
+                    </span>
+                  </div>
+                  <div className="flex items-start space-x-2">
+                    <span className="text-purple-400 mt-1">✓</span>
+                    <span>
+                      <strong>Take Profits:</strong> {
+                        regimeData.regime === 'TREND' ? 'Let winners run, scale out gradually' :
+                          regimeData.regime === 'RANGE' ? 'Take profits quickly at targets' :
+                            regimeData.regime === 'CHOP' ? 'Take profits immediately when available' :
+                              'Take any available profits immediately'
+                      }
+                    </span>
+                  </div>
+                  <div className="flex items-start space-x-2">
+                    <span className="text-orange-400 mt-1">✓</span>
+                    <span>
+                      <strong>RL Behavior:</strong> The RL Position Manager will automatically adjust its strategy based on this regime analysis.
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })();
+
       default:
         return (
           <div className="h-full flex items-center justify-center">
@@ -3152,13 +3480,16 @@ const DetailsPanel = ({ details, lastRequestType }) => {
     if (type === 'services-status') return '⚙️ Services Status';
     if (type === 'coin-checker-details') return `🔍 ${details.data?.symbol || 'Coin'} Analysis`;
     if (type === 'websocket-status-details') return `🔌 ${details.data?.websocketLabel || 'WebSocket'} Status`;
+    if (type === 'rl-manager') return '🤖 RL Position Manager';
+    if (type === 'market-regime') return '📊 Market Regime Analysis';
+    if (type === 'market-events') return '📅 Market Events & Sentiment';
     return 'Details/Logs';
   };
 
   const handleClose = () => {
     // Dispatch event to go back to dashboard on mobile
-    window.dispatchEvent(new CustomEvent('ui:details', { 
-      detail: { type: 'dashboard' } 
+    window.dispatchEvent(new CustomEvent('ui:details', {
+      detail: { type: 'dashboard' }
     }));
   };
 
@@ -3182,9 +3513,9 @@ const DetailsPanel = ({ details, lastRequestType }) => {
         {renderDetails()}
       </div>
       {selectedTrade && (
-        <TradeAnalysisModal 
-          trade={selectedTrade} 
-          onClose={() => setSelectedTrade(null)} 
+        <TradeAnalysisModal
+          trade={selectedTrade}
+          onClose={() => setSelectedTrade(null)}
         />
       )}
     </div>

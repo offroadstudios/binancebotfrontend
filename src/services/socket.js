@@ -39,43 +39,57 @@ class SocketService {
     
     // Detect if we're accessing via nginx (port 80 or no port) vs direct Vite dev server (port 5173)
     const isViaNginx = port === '80' || port === '' || (!isDev && port !== '5173');
-    
+    const isExternalIP = hostname === '20.205.111.80';
+
     if (envUrl) {
       backendUrl = envUrl;
+    } else if (isExternalIP && isViaNginx) {
+      // Special case: accessing external IP via nginx - ALWAYS use same origin
+      backendUrl = undefined; // Same origin - nginx will proxy to backend
+      console.log(`🔌 Using same-origin Socket.IO connection (external IP via nginx proxy)`);
     } else if (isViaNginx) {
       // When accessing via nginx (port 80), use same origin since nginx proxies Socket.IO
       // This works for both production builds and dev mode accessed through nginx
       backendUrl = undefined; // Same origin
       console.log(`🔌 Using same-origin Socket.IO connection (via nginx proxy on port ${port || 80})`);
     } else if (isDev) {
-      // Direct Vite dev server access (port 5173)
-      // If accessing via localhost, connect directly to backend on port 3000
-      // If accessing via IP, connect to backend on same IP:3000
-      if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '') {
-        backendUrl = 'http://localhost:3000';
-      } else {
-        // Use the same hostname but port 3000 for backend
-        // This allows accessing via IP (e.g., 52.184.80.132:3000)
-        backendUrl = `http://${hostname}:3000`;
-      }
-      console.log(`🔌 Attempting Socket.IO connection to: ${backendUrl}`);
+      // Use same origin in development - Vite proxy will handle routing to backend
+      // This works regardless of how the frontend is accessed (localhost or external IP)
+      backendUrl = undefined; // Same origin - let Vite proxy handle it
+      console.log(`🔌 Using same origin Socket.IO connection (Vite proxy to backend)`);
     } else {
       // Production build (not via nginx)
       backendUrl = undefined; // Same origin
       console.log(`🔌 Using same-origin Socket.IO connection`);
     }
 
-    this.socket = io(backendUrl, {
-      path: '/socket.io',
-      transports: ['websocket', 'polling'],
-      upgrade: true,
-      rememberUpgrade: true,
-      compression: true,
-      reconnectionDelayMax: 10000,
-      reconnectionAttempts: this.maxReconnectAttempts,
-      timeout: 20000,
+    // When using same origin (Vite proxy), we need to explicitly set the path
+    const socketConfig = {
+      transports: ['polling'], // Use polling only - more reliable
+      upgrade: false, // Disable websocket upgrade
+      rememberUpgrade: false,
+      // compression: true, // Disabled - causes WebSocket frame issues
+      reconnectionDelayMax: 5000,
+      reconnectionAttempts: 3, // Fewer attempts
+      timeout: 5000, // Shorter timeout
       withCredentials: false,
-    });
+    };
+
+    // Always explicitly set the path to /socket.io
+    socketConfig.path = '/socket.io';
+
+    // If backendUrl is undefined (same origin), Socket.IO will connect to current origin
+    // but we need to ensure it uses the correct path that Vite proxies
+    if (backendUrl) {
+      console.log('🔌 Creating Socket.IO client with URL:', backendUrl);
+      this.socket = io(backendUrl, socketConfig);
+    } else {
+      // Same origin - Vite proxy will handle routing to backend
+      console.log('🔌 Creating Socket.IO client with same origin (Vite proxy)');
+      this.socket = io(socketConfig);
+    }
+
+    console.log('🔌 Socket.IO client created, attempting connection...');
 
     this.setupEventHandlers();
     return this.socket;
@@ -85,7 +99,9 @@ class SocketService {
     if (!this.socket) return;
 
     this.socket.on('connect', () => {
-      console.log('🔌 Connected to server');
+      console.log('🔌 Socket.IO CONNECTED to server successfully!');
+      console.log('🔌 Socket ID:', this.socket.id);
+      console.log('🔌 Connection URL:', this.socket.io.uri);
       this.isConnected = true;
       this.reconnectAttempts = 0;
       this._notify('connection', { connected: true });

@@ -172,6 +172,16 @@ const MobileLightbox = ({ isOpen, onClose, type, data }) => {
             {type?.includes('trade') && '💹 TRADING DETAILS'}
             {type?.includes('ml') && '🧠 ML ANALYTICS'}
             {type?.includes('market') && '📈 MARKET ANALYSIS'}
+            {type?.includes('market-top-risers') && '📈 TOP RISERS'}
+            {type?.includes('market-top-fallers') && '📉 TOP FALLERS'}
+            {type?.includes('market-volume-spikes') && '📊 VOLUME SPIKES'}
+            {type?.includes('market-vwap') && '🎯 VWAP OPPORTUNITIES'}
+            {type?.includes('trading-') && '🚀 TRADING OPPORTUNITIES'}
+            {type?.includes('trading-trailing-stops') && '🔄 TRAILING STOPS'}
+            {type?.includes('trading-vwap') && '📊 VWAP ZONES'}
+            {type?.includes('trading-confluence') && '⚡ CONFLUENCE SIGNALS'}
+            {type?.includes('trading-entry-zones') && '🎯 ENTRY ZONES'}
+            {type?.includes('statistics') && '📊 STATISTICS'}
             {type?.includes('redis') && '🗄️ REDIS INSPECTOR'}
             {type?.includes('service') && '⚙️ SERVICE DETAILS'}
             {type?.includes('coin-checker') && `🔍 ${data?.symbol || 'COIN'} ANALYSIS`}

@@ -4,6 +4,9 @@ import MobileTrades from './MobileTrades.jsx';
 import MobileML from './MobileML.jsx';
 import MobileAnalysis from './MobileAnalysis.jsx';
 import MobileTools from './MobileTools.jsx';
+import MobileMarketAnalysis from './MobileMarketAnalysis.jsx';
+import MobileRealTimeStats from './MobileRealTimeStats.jsx';
+import MobileTradingOpportunities from './MobileTradingOpportunities.jsx';
 import RealTimeStatistics from '../RealTimeStatistics/RealTimeStatistics.jsx';
 import MobileQuickAccess from './MobileQuickAccess.jsx';
 import MobileErrorBoundary from './MobileErrorBoundary.jsx';
@@ -152,7 +155,7 @@ const MobileDashboard = ({ activeTab = 'account' }) => {
                   }}
                   className="flex-1 px-3 py-2 text-xs font-hacker border border-hacker-green rounded-lg bg-hacker-green/10 hover:bg-hacker-green/20 hover:border-hacker-green/60 text-hacker-green transition-all active:scale-90 glow-on-hover"
                 >
-                  💬 ML Chat
+                  💬 Ask Jade
                 </button>
               </div>
             </div>
@@ -183,7 +186,131 @@ const MobileDashboard = ({ activeTab = 'account' }) => {
                 </button>
               </div>
               <div className="flex-1 min-h-0 overflow-hidden">
-                <RealTimeStatistics />
+                <MobileRealTimeStats />
+              </div>
+            </div>
+          </div>
+        );
+
+      case 'market':
+        return (
+          <div className="w-full h-full bg-black border-2 border-hacker-green rounded-3xl p-4 md:p-6 box-glow-lg relative overflow-hidden animate-slide-in">
+            <div className="absolute top-0 right-0 w-48 h-48 bg-hacker-green/8 rounded-full blur-3xl -mr-24 -mt-24 animate-pulse"></div>
+            <div className="absolute bottom-0 left-0 w-32 h-32 bg-hacker-green/5 rounded-full blur-2xl -ml-16 -mb-16"></div>
+            <div className="relative z-10 h-full">
+              <MobileMarketAnalysis />
+            </div>
+            {/* Quick Access Buttons */}
+            <div className="absolute bottom-4 left-4 right-4 flex flex-col gap-2 z-20">
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    if (navigator.vibrate) navigator.vibrate(15);
+                    window.dispatchEvent(new CustomEvent('ui:details', {
+                      detail: { type: 'market-top-risers', data: {} }
+                    }));
+                  }}
+                  className="flex-1 px-3 py-2 text-xs font-hacker border border-hacker-green rounded-lg bg-hacker-green/10 hover:bg-hacker-green/20 hover:border-hacker-green/60 text-hacker-green transition-all active:scale-90 glow-on-hover"
+                >
+                  📈 Risers
+                </button>
+                <button
+                  onClick={() => {
+                    if (navigator.vibrate) navigator.vibrate(15);
+                    window.dispatchEvent(new CustomEvent('ui:details', {
+                      detail: { type: 'market-top-fallers', data: {} }
+                    }));
+                  }}
+                  className="flex-1 px-3 py-2 text-xs font-hacker border border-hacker-green rounded-lg bg-hacker-green/10 hover:bg-hacker-green/20 hover:border-hacker-green/60 text-hacker-green transition-all active:scale-90 glow-on-hover"
+                >
+                  📉 Fallers
+                </button>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    if (navigator.vibrate) navigator.vibrate(15);
+                    window.dispatchEvent(new CustomEvent('ui:details', {
+                      detail: { type: 'market-volume-spikes', data: {} }
+                    }));
+                  }}
+                  className="flex-1 px-3 py-2 text-xs font-hacker border border-hacker-green rounded-lg bg-hacker-green/10 hover:bg-hacker-green/20 hover:border-hacker-green/60 text-hacker-green transition-all active:scale-90 glow-on-hover"
+                >
+                  📊 Volume
+                </button>
+                <button
+                  onClick={() => {
+                    if (navigator.vibrate) navigator.vibrate(15);
+                    window.dispatchEvent(new CustomEvent('ui:details', {
+                      detail: { type: 'market-vwap-opportunities', data: {} }
+                    }));
+                  }}
+                  className="flex-1 px-3 py-2 text-xs font-hacker border border-hacker-green rounded-lg bg-hacker-green/10 hover:bg-hacker-green/20 hover:border-hacker-green/60 text-hacker-green transition-all active:scale-90 glow-on-hover"
+                >
+                  🎯 VWAP
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+
+      case 'opportunities':
+        return (
+          <div className="w-full h-full bg-black border-2 border-hacker-green rounded-3xl p-4 md:p-6 box-glow-lg relative overflow-hidden animate-slide-in">
+            <div className="absolute top-0 right-0 w-48 h-48 bg-hacker-green/8 rounded-full blur-3xl -mr-24 -mt-24 animate-pulse"></div>
+            <div className="absolute bottom-0 left-0 w-32 h-32 bg-hacker-green/5 rounded-full blur-2xl -ml-16 -mb-16"></div>
+            <div className="relative z-10 h-full">
+              <MobileTradingOpportunities />
+            </div>
+            {/* Quick Access Buttons */}
+            <div className="absolute bottom-4 left-4 right-4 flex flex-col gap-2 z-20">
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    if (navigator.vibrate) navigator.vibrate(15);
+                    window.dispatchEvent(new CustomEvent('ui:details', {
+                      detail: { type: 'trading-trailing-stops-request', data: {} }
+                    }));
+                  }}
+                  className="flex-1 px-3 py-2 text-xs font-hacker border border-hacker-green rounded-lg bg-hacker-green/10 hover:bg-hacker-green/20 hover:border-hacker-green/60 text-hacker-green transition-all active:scale-90 glow-on-hover"
+                >
+                  🔄 Trailing
+                </button>
+                <button
+                  onClick={() => {
+                    if (navigator.vibrate) navigator.vibrate(15);
+                    window.dispatchEvent(new CustomEvent('ui:details', {
+                      detail: { type: 'trading-vwap-opportunities-request', data: {} }
+                    }));
+                  }}
+                  className="flex-1 px-3 py-2 text-xs font-hacker border border-hacker-green rounded-lg bg-hacker-green/10 hover:bg-hacker-green/20 hover:border-hacker-green/60 text-hacker-green transition-all active:scale-90 glow-on-hover"
+                >
+                  📊 VWAP
+                </button>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    if (navigator.vibrate) navigator.vibrate(15);
+                    window.dispatchEvent(new CustomEvent('ui:details', {
+                      detail: { type: 'trading-confluence-aligned-request', data: {} }
+                    }));
+                  }}
+                  className="flex-1 px-3 py-2 text-xs font-hacker border border-hacker-green rounded-lg bg-hacker-green/10 hover:bg-hacker-green/20 hover:border-hacker-green/60 text-hacker-green transition-all active:scale-90 glow-on-hover"
+                >
+                  ⚡ Confluence
+                </button>
+                <button
+                  onClick={() => {
+                    if (navigator.vibrate) navigator.vibrate(15);
+                    window.dispatchEvent(new CustomEvent('ui:details', {
+                      detail: { type: 'trading-entry-zones-request', data: {} }
+                    }));
+                  }}
+                  className="flex-1 px-3 py-2 text-xs font-hacker border border-hacker-green rounded-lg bg-hacker-green/10 hover:bg-hacker-green/20 hover:border-hacker-green/60 text-hacker-green transition-all active:scale-90 glow-on-hover"
+                >
+                  🎯 Entry Zones
+                </button>
               </div>
             </div>
           </div>

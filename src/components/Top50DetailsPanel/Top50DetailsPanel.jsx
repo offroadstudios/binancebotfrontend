@@ -137,7 +137,9 @@ const Top50DetailsPanel = ({ pattern, label }) => {
           </div>
           <div>
             <span className="text-gray-400">Method:</span>
-            <span className="ml-2 text-hacker-green">Method {method} (ML-based scoring)</span>
+            <span className="ml-2 text-hacker-green">
+              Method {method} ({method === 'A' ? 'Pure ML confidence' : 'Percentage changes: 1min, 5min, 1h, 12h'})
+            </span>
           </div>
           {opportunities.length === 0 && (
             <div className="text-yellow-400 mt-2">
@@ -170,52 +172,166 @@ const Top50DetailsPanel = ({ pattern, label }) => {
                     #{idx + 1} {opp.symbol || 'UNKNOWN'}
                   </span>
                   <span className={`text-xs font-bold ${
-                    opp.direction === 'UP' || opp.sentiment === 'bullish' ? 'text-green-400' :
-                    opp.direction === 'DOWN' || opp.sentiment === 'bearish' ? 'text-red-400' :
+                    opp.direction === 'UP' ? 'text-green-400' :
+                    opp.direction === 'DOWN' ? 'text-red-400' :
                     'text-gray-400'
                   }`}>
-                    {opp.sentiment || (opp.direction === 'UP' ? 'BULLISH' : opp.direction === 'DOWN' ? 'BEARISH' : 'NEUTRAL')}
+                    {opp.direction || 'NEUTRAL'}
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div>
-                    <span className="text-gray-400">ML Score:</span>
-                    <span className="ml-1 text-hacker-green font-bold">
-                      {opp.ml_score !== undefined 
-                        ? opp.ml_score.toFixed(6) 
-                        : opp.shortlist_score !== undefined 
-                          ? (opp.shortlist_score / 1000).toFixed(6)
-                          : 'N/A'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-gray-400">Confidence:</span>
-                    <span className="ml-1 text-hacker-green font-bold">
-                      {opp.ml_confidence !== undefined
-                        ? `${(opp.ml_confidence * 100).toFixed(1)}%`
-                        : opp.confidence !== undefined
-                          ? `${(opp.confidence * 100).toFixed(1)}%`
-                          : 'N/A'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-gray-400">Expected Return:</span>
-                    <span className="ml-1 text-hacker-green font-bold">
-                      {opp.ml_expected_return !== undefined
-                        ? `${(opp.ml_expected_return * 100).toFixed(2)}%`
-                        : opp.expectedReturn !== undefined
-                          ? `${(opp.expectedReturn * 100).toFixed(2)}%`
-                          : 'N/A'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-gray-400">Risk Score:</span>
-                    <span className="ml-1 text-hacker-green font-bold">
-                      {opp.ml_risk_score !== undefined
-                        ? opp.ml_risk_score.toFixed(4)
-                        : 'N/A'}
-                    </span>
-                  </div>
+                  {method === 'B' && opp.percentage_change_score !== undefined ? (
+                    <>
+                      {/* Method B: Percentage Change Score */}
+                      <div>
+                        <span className="text-gray-400">Change Score:</span>
+                        <span className="ml-1 text-hacker-green font-bold">
+                          {opp.percentage_change_score.toFixed(4)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-gray-400">Confidence:</span>
+                        {(() => {
+                          const baseConfidence = opp.confidence_original !== undefined
+                            ? opp.confidence_original
+                            : opp.confidence !== undefined
+                              ? opp.confidence
+                              : null;
+                          const boostedConfidence = opp.confidence_boosted;
+                          const boostPercent = opp.confidence_boost_percent;
+                          
+                          if (baseConfidence === null) {
+                            return <span className="ml-1 text-hacker-green font-bold">N/A</span>;
+                          }
+                          
+                          if (boostedConfidence) {
+                            return (
+                              <span className="ml-1">
+                                <span className="text-gray-500 text-[10px]">{((baseConfidence) * 100).toFixed(1)}%</span>
+                                {' → '}
+                                <span className="text-hacker-green font-bold">{(boostedConfidence * 100).toFixed(1)}%</span>
+                                {boostPercent && (
+                                  <span className="text-yellow-400 text-[9px] ml-1">(+{boostPercent.toFixed(1)}%)</span>
+                                )}
+                              </span>
+                            );
+                          }
+                          
+                          return (
+                            <span className="ml-1 text-hacker-green font-bold">
+                              {(baseConfidence * 100).toFixed(1)}%
+                            </span>
+                          );
+                        })()}
+                      </div>
+                      {/* Percentage Changes for Method B */}
+                      {opp.percentage_changes && (
+                        <>
+                          <div>
+                            <span className="text-gray-400">1min:</span>
+                            <span className={`ml-1 font-bold ${
+                              opp.percentage_changes['1min'] >= 0 ? 'text-green-400' : 'text-red-400'
+                            }`}>
+                              {opp.percentage_changes['1min'].toFixed(3)}%
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-gray-400">5min:</span>
+                            <span className={`ml-1 font-bold ${
+                              opp.percentage_changes['5min'] >= 0 ? 'text-green-400' : 'text-red-400'
+                            }`}>
+                              {opp.percentage_changes['5min'].toFixed(3)}%
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-gray-400">1h:</span>
+                            <span className={`ml-1 font-bold ${
+                              opp.percentage_changes['1h'] >= 0 ? 'text-green-400' : 'text-red-400'
+                            }`}>
+                              {opp.percentage_changes['1h'].toFixed(3)}%
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-gray-400">12h:</span>
+                            <span className={`ml-1 font-bold ${
+                              opp.percentage_changes['12h'] >= 0 ? 'text-green-400' : 'text-red-400'
+                            }`}>
+                              {opp.percentage_changes['12h'].toFixed(3)}%
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {/* Method A: ML Score and Confidence */}
+                      <div>
+                        <span className="text-gray-400">ML Score:</span>
+                        <span className="ml-1 text-hacker-green font-bold">
+                          {opp.ml_score !== undefined 
+                            ? opp.ml_score.toFixed(6) 
+                            : opp.shortlist_score !== undefined 
+                              ? (opp.shortlist_score / 1000).toFixed(6)
+                              : 'N/A'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-gray-400">Confidence:</span>
+                        {(() => {
+                          const baseConfidence = opp.ml_confidence !== undefined 
+                            ? opp.ml_confidence 
+                            : opp.confidence_original !== undefined
+                              ? opp.confidence_original
+                              : opp.confidence !== undefined
+                                ? opp.confidence
+                                : null;
+                          const boostedConfidence = opp.confidence_boosted;
+                          const boostPercent = opp.confidence_boost_percent;
+                          
+                          if (baseConfidence === null) {
+                            return <span className="ml-1 text-hacker-green font-bold">N/A</span>;
+                          }
+                          
+                          if (boostedConfidence) {
+                            return (
+                              <span className="ml-1">
+                                <span className="text-gray-500 text-[10px]">{((baseConfidence) * 100).toFixed(1)}%</span>
+                                {' → '}
+                                <span className="text-hacker-green font-bold">{(boostedConfidence * 100).toFixed(1)}%</span>
+                                {boostPercent && (
+                                  <span className="text-yellow-400 text-[9px] ml-1">(+{boostPercent.toFixed(1)}%)</span>
+                                )}
+                              </span>
+                            );
+                          }
+                          
+                          return (
+                            <span className="ml-1 text-hacker-green font-bold">
+                              {(baseConfidence * 100).toFixed(1)}%
+                            </span>
+                          );
+                        })()}
+                      </div>
+                      <div>
+                        <span className="text-gray-400">Expected Return:</span>
+                        <span className="ml-1 text-hacker-green font-bold">
+                          {opp.ml_expected_return !== undefined
+                            ? `${(opp.ml_expected_return * 100).toFixed(2)}%`
+                            : opp.expectedReturn !== undefined
+                              ? `${(opp.expectedReturn * 100).toFixed(2)}%`
+                              : 'N/A'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-gray-400">Risk Score:</span>
+                        <span className="ml-1 text-hacker-green font-bold">
+                          {opp.ml_risk_score !== undefined
+                            ? opp.ml_risk_score.toFixed(4)
+                            : 'N/A'}
+                        </span>
+                      </div>
+                    </>
+                  )}
                   {opp.scoring_method && (
                     <div className="col-span-2">
                       <span className="text-gray-400">Scoring Method:</span>

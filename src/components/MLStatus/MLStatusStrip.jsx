@@ -7,6 +7,7 @@ import PipelineStatusIndicators from '../PipelineStatusIndicators/PipelineStatus
 import WebSocketStatus from '../WebSocketStatus/WebSocketStatus.jsx';
 import SystemResources from '../SystemResources/SystemResources.jsx';
 import { TradingStrategyBox } from '../RealTimeStatistics/RealTimeStatistics.jsx';
+import CombinedIndicatorBox from '../CombinedIndicatorBox/CombinedIndicatorBox.jsx';
 
 const MLStatusStrip = () => {
   const [ml, setMl] = useState({ predictions: [], patterns: [], accuracy: 0, learningTime: 0, trainingProgress: 0, isTraining: false });
@@ -199,6 +200,9 @@ const MLStatusStrip = () => {
           <div className="flex-1 overflow-hidden w-full min-h-0">
             <PipelineStatusIndicators />
           </div>
+        </div>
+        <div className="border border-hacker-green rounded bg-black flex flex-col box-glow cursor-pointer select-none overflow-hidden flex-1 min-w-0">
+          <CombinedIndicatorBox onDetailsClick={emitDetails} />
         </div>
       </div>
     </div>

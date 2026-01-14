@@ -677,28 +677,48 @@ const TradesStrip = () => {
       // Show session trades (even if empty array)
       if (validSessionTrades.length > 0 || sessionTrades.length === 0) {
         // Format session trades for display
-        const formattedSessionTrades = validSessionTrades.length > 0 ? validSessionTrades.map(tr => {
-        const symbol = tr.symbol || tr.raw?.session?.symbol || 'UNKNOWN';
-        const side = (tr.side || tr.raw?.session?.side || 'UNKNOWN').toUpperCase();
-        const marginUSDT = Number(tr.marginUSDT || tr.raw?.session?.marginUSDT || 0);
-        const totalPnL = Number(tr.totalPnL || tr.raw?.matched?.realizedPnl || 0);
-        const percentagePnL = Number(tr.percentagePnL || tr.raw?.matched?.pnlPercent || (marginUSDT > 0 ? (totalPnL / marginUSDT) * 100 : 0));
-        const timestamp = Number(tr.timestamp || tr.raw?.session?.timestamp || Date.now());
-        const leverage = Number(tr.leverage || tr.raw?.session?.leverage || 1);
-        const status = tr.status || (totalPnL !== 0 ? 'closed' : 'open');
-        
-        return {
-          symbol,
-          side,
-          marginUSDT,
-          totalPnL,
-          percentagePnL,
-          status,
-          timestamp,
-          leverage,
-          raw: tr.raw || tr
-        };
-        }).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)) : [];
+        const formattedSessionTrades = validSessionTrades.length > 0 ? validSessionTrades
+          .filter(tr => tr && typeof tr === 'object') // Filter out null/undefined/invalid trades
+          .map(tr => {
+            try {
+              const symbol = tr.symbol || tr.raw?.session?.symbol || 'UNKNOWN';
+              const side = (tr.side || tr.raw?.session?.side || 'UNKNOWN').toUpperCase();
+              const marginUSDT = Number(tr.marginUSDT || tr.raw?.session?.marginUSDT || 0);
+              const totalPnL = Number(tr.totalPnL || tr.raw?.matched?.realizedPnl || 0);
+              const percentagePnL = Number(tr.percentagePnL || tr.raw?.matched?.pnlPercent || (marginUSDT > 0 ? (totalPnL / marginUSDT) * 100 : 0));
+              const timestamp = Number(tr.timestamp || tr.raw?.session?.timestamp || Date.now());
+              const leverage = Number(tr.leverage || tr.raw?.session?.leverage || 1);
+              const status = tr.status || (totalPnL !== 0 ? 'closed' : 'open');
+              
+              return {
+                symbol,
+                side,
+                marginUSDT,
+                totalPnL,
+                percentagePnL,
+                status,
+                timestamp,
+                leverage,
+                raw: tr.raw || tr
+              };
+            } catch (mapError) {
+              console.error('⚠️ Error formatting session trade:', mapError, tr);
+              // Return a safe default trade object
+              return {
+                symbol: tr?.symbol || 'UNKNOWN',
+                side: 'UNKNOWN',
+                marginUSDT: 0,
+                totalPnL: 0,
+                percentagePnL: 0,
+                status: 'open',
+                timestamp: Date.now(),
+                leverage: 1,
+                raw: tr
+              };
+            }
+          })
+          .filter(t => t && t.symbol) // Filter out completely invalid trades
+          .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)) : [];
 
         window.dispatchEvent(new CustomEvent('ui:details', {
           detail: {
@@ -728,26 +748,46 @@ const TradesStrip = () => {
       const data = await response.json();
       const allTrades = data.trades || [];
 
-      formattedTrades = allTrades.map(trade => {
-        const quantity = Math.abs(Number(trade.quantity || 0));
-        const entryPrice = Number(trade.entryPrice || trade.price || 0);
-        const leverage = Math.max(1, Number(trade.leverage || 1));
-        const notional = quantity * entryPrice;
-        const marginUSDT = notional > 0 && leverage > 0 ? notional / leverage : notional;
-        const totalPnL = Number(trade.realizedPnl || trade.pnl || 0);
-        const percentagePnL = marginUSDT > 0 ? (totalPnL / marginUSDT) * 100 : 0;
-        return {
-          symbol: trade.symbol || 'UNKNOWN',
-          side: (trade.side || 'UNKNOWN').toUpperCase(),
-          marginUSDT,
-          totalPnL,
-          percentagePnL,
-          status: 'closed',
-          timestamp: Number(trade.timestamp || Date.now()),
-          leverage,
-          raw: trade
-        };
-      }).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      formattedTrades = allTrades
+        .filter(trade => trade && typeof trade === 'object') // Filter out null/undefined/invalid trades
+        .map(trade => {
+          try {
+            const quantity = Math.abs(Number(trade.quantity || 0));
+            const entryPrice = Number(trade.entryPrice || trade.price || 0);
+            const leverage = Math.max(1, Number(trade.leverage || 1));
+            const notional = quantity * entryPrice;
+            const marginUSDT = notional > 0 && leverage > 0 ? notional / leverage : notional;
+            const totalPnL = Number(trade.realizedPnl || trade.pnl || 0);
+            const percentagePnL = marginUSDT > 0 ? (totalPnL / marginUSDT) * 100 : 0;
+            return {
+              symbol: trade.symbol || 'UNKNOWN',
+              side: (trade.side || 'UNKNOWN').toUpperCase(),
+              marginUSDT,
+              totalPnL,
+              percentagePnL,
+              status: 'closed',
+              timestamp: Number(trade.timestamp || trade.closeTime || trade.exitTime || Date.now()),
+              leverage,
+              raw: trade
+            };
+          } catch (mapError) {
+            console.error('⚠️ Error formatting trade:', mapError, trade);
+            // Return a safe default trade object
+            return {
+              symbol: trade?.symbol || 'UNKNOWN',
+              side: 'UNKNOWN',
+              marginUSDT: 0,
+              totalPnL: 0,
+              percentagePnL: 0,
+              status: 'closed',
+              timestamp: Date.now(),
+              leverage: 1,
+              raw: trade
+            };
+          }
+        })
+        .filter(t => t && t.symbol !== 'UNKNOWN' || t.totalPnL !== 0) // Filter out completely invalid trades
+        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
     } catch (error) {
       console.error('Failed to fetch closed trades:', error);
       formattedTrades = [];
@@ -783,16 +823,37 @@ const TradesStrip = () => {
         
         const past6HoursTrades = allTrades
           .filter(t => {
-            const tradeTime = Number(t.timestamp || t.time || 0);
-            const hasRealizedPnl = typeof t.realizedPnl === 'number' || typeof t.pnl === 'number';
-            return tradeTime >= sixHoursAgo && hasRealizedPnl;
+            // CRITICAL: Filter out null/undefined/invalid trades first
+            if (!t || typeof t !== 'object') return false;
+            try {
+              const tradeTime = Number(t.timestamp || t.time || t.closeTime || t.exitTime || 0);
+              const hasRealizedPnl = typeof t.realizedPnl === 'number' || typeof t.pnl === 'number';
+              return tradeTime >= sixHoursAgo && hasRealizedPnl;
+            } catch (filterError) {
+              console.error('⚠️ Error filtering trade:', filterError, t);
+              return false;
+            }
           })
-          .sort((a, b) => (Number(b.timestamp || b.time || 0)) - (Number(a.timestamp || a.time || 0)));
+          .sort((a, b) => {
+            try {
+              const aTime = Number(a.timestamp || a.time || a.closeTime || a.exitTime || 0);
+              const bTime = Number(b.timestamp || b.time || b.closeTime || b.exitTime || 0);
+              return bTime - aTime;
+            } catch (sortError) {
+              console.error('⚠️ Error sorting trades:', sortError);
+              return 0;
+            }
+          });
         
-        // Calculate total PnL
+        // Calculate total PnL with error handling
         const totalPnL = past6HoursTrades.reduce((sum, t) => {
-          const pnl = Number(t.realizedPnl || t.pnl || 0);
-          return sum + (Number.isFinite(pnl) ? pnl : 0);
+          try {
+            const pnl = Number(t.realizedPnl || t.pnl || 0);
+            return sum + (Number.isFinite(pnl) ? pnl : 0);
+          } catch (reduceError) {
+            console.error('⚠️ Error calculating PnL for trade:', reduceError, t);
+            return sum;
+          }
         }, 0);
         
         window.dispatchEvent(new CustomEvent('ui:details', {

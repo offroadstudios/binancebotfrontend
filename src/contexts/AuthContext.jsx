@@ -1,83 +1,104 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
-const AuthContext = createContext(null);
-
 /**
  * Authentication Context
- * Manages login state and password protection with role-based access
+ * Provides authentication state and methods for the application
  */
+
+const AuthContext = createContext(null);
+
+// Password configuration
+const ADMIN_PASSWORD = 'SOLANA'; // Admin password - shows real/unmasked data
+const READONLY_PASSWORD = 'HJWAD78667'; // Readonly password - shows hidden/masked data
+
 export const AuthProvider = ({ children }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    // Check if user was previously authenticated (session storage)
-    const stored = sessionStorage.getItem('authenticated');
-    return stored === 'true';
-  });
-  const [userRole, setUserRole] = useState(() => {
-    // Get user role from session storage
-    return sessionStorage.getItem('userRole') || 'guest';
-  });
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [userRole, setUserRole] = useState(null); // 'admin' or 'readonly'
   const [isLoading, setIsLoading] = useState(true);
 
-  // Passwords for roles
-  const ADMIN_PASSWORD = 'CASIOGSHOCK';
-  const READONLY_PASSWORD = 'jawad78667';
-
+  // Check for existing authentication on mount
   useEffect(() => {
-    // Check authentication status on mount
+    const storedAuth = localStorage.getItem('auth');
+    if (storedAuth) {
+      try {
+        const auth = JSON.parse(storedAuth);
+        setIsAuthenticated(auth.isAuthenticated || false);
+        setUserRole(auth.userRole || null);
+      } catch (e) {
+        // Invalid stored auth, clear it
+        localStorage.removeItem('auth');
+      }
+    }
     setIsLoading(false);
   }, []);
 
   const login = (password) => {
-    // Simple password authentication (no username)
-    if (password === ADMIN_PASSWORD) {
+    // Normalize password (trim whitespace)
+    const normalizedPassword = (password || '').trim();
+
+    // Check admin password
+    if (normalizedPassword === ADMIN_PASSWORD) {
       setIsAuthenticated(true);
-      setUserRole('admin'); // Full access for authenticated users
-      sessionStorage.setItem('authenticated', 'true');
-      sessionStorage.setItem('userRole', 'admin');
-      return { success: true };
+      setUserRole('admin');
+      localStorage.setItem('auth', JSON.stringify({
+        isAuthenticated: true,
+        userRole: 'admin'
+      }));
+      return { success: true, role: 'admin' };
     }
-    if (password === READONLY_PASSWORD) {
+
+    // Check readonly password
+    if (normalizedPassword === READONLY_PASSWORD) {
       setIsAuthenticated(true);
-      setUserRole('readonly'); // Masked / read-only access
-      sessionStorage.setItem('authenticated', 'true');
-      sessionStorage.setItem('userRole', 'readonly');
-      return { success: true, readonly: true };
+      setUserRole('readonly');
+      localStorage.setItem('auth', JSON.stringify({
+        isAuthenticated: true,
+        userRole: 'readonly'
+      }));
+      return { success: true, role: 'readonly' };
     }
-    
+
+    // Invalid password
     return { success: false, error: 'Invalid password' };
   };
 
   const logout = () => {
     setIsAuthenticated(false);
-    setUserRole('guest');
-    sessionStorage.removeItem('authenticated');
-    sessionStorage.removeItem('userRole');
+    setUserRole(null);
+    localStorage.removeItem('auth');
   };
 
-  // Check if user has admin access
-  const isAdmin = () => userRole === 'admin';
-  // Read-only view with masked numbers
-  const isReadonly = () => userRole === 'readonly';
-  // Only admins can control trading
-  const canControlTrading = () => userRole === 'admin';
-  // Mask numbers when readonly
+  const isAdmin = () => {
+    return userRole === 'admin';
+  };
+
+  const canAccessMainnet = () => {
+    // Only admins can access mainnet
+    return userRole === 'admin';
+  };
+
+  const canControlTrading = () => {
+    // Only admins can control trading (start/stop)
+    return userRole === 'admin';
+  };
+
+  // Readonly view with masked numbers (boolean value, not function - matches previous commit)
   const shouldMaskNumbers = userRole === 'readonly';
-  // Only admins can access mainnet
-  const canAccessMainnet = () => userRole === 'admin';
+
+  const value = {
+    isAuthenticated,
+    userRole,
+    isLoading,
+    login,
+    logout,
+    isAdmin,
+    canAccessMainnet,
+    canControlTrading,
+    shouldMaskNumbers
+  };
 
   return (
-    <AuthContext.Provider value={{ 
-      isAuthenticated, 
-      isLoading, 
-      login, 
-      logout, 
-      userRole,
-      isAdmin,
-      isReadonly,
-      canControlTrading,
-      shouldMaskNumbers,
-      canAccessMainnet
-    }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );
@@ -86,8 +107,7 @@ export const AuthProvider = ({ children }) => {
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
+    throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
 };
-

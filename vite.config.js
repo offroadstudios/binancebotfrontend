@@ -12,12 +12,16 @@ export default defineConfig({
   server: {
     port: 5173,
     host: '0.0.0.0', // Listen on all interfaces for remote access
+    https: false, // Enable HTTPS for SpeechRecognition
     strictPort: true,
     hmr: {
       // Use the same host as the page to support remote access
       // When accessed via IP (e.g., 20.205.111.80), HMR will use that IP
       protocol: 'ws',
+      host: 'localhost', // Always use localhost for HMR (backend proxy handles external access)
       port: 5173,
+      overlay: true, // Show error overlay
+      clientPort: 5173, // Explicitly set client port
     },
     watch: {
       usePolling: false, // Use native file system events (faster and more reliable)
